@@ -11,7 +11,8 @@ curl -fsSL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.11.1
 say "제작 성공"
 sudo chmod 666 /dev/kvm; S="$ANDROID_HOME"; export PATH="$S/platform-tools:$S/emulator:$S/cmdline-tools/latest/bin:$PATH"
 yes | sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null 2>&1
-echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 > /dev/null 2>&1
+mkdir -p "$HOME/.android/avd"; export ANDROID_AVD_HOME="$HOME/.android/avd"
+echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 2>&1 | tail -2
 emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/e.log 2>&1 &
 timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { say "부팅 실패 $(tail -3 /tmp/e.log | tr '\n' ' ')"; exit 1; }
 sleep 15; adb root; sleep 5; adb wait-for-device; P=club.namrun.app

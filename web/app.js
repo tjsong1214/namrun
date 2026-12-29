@@ -66,7 +66,7 @@ function weekView() {
 
 function loginView() {
   let main;
-  if (!s.invite) main = '<h1>초대 링크로 들어와 주세요</h1><p class="sub">男山 Running Club 멤버만 들어올 수 있어요.<br>단톡방에서 받은 링크를 눌러주세요.</p>';
+  if (!s.invite) main = '<h1>초대 링크로 들어와 주세요</h1><p class="sub">男山 Running Club 멤버만 들어올 수 있어요.<br>단톡방에서 받은 링크를 눌러주세요.</p><label class="paste">또는 받은 링크를 붙여 넣어주세요<input id="invite" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><p class="msg" role="alert"></p><button class="big" data-join>들어가기</button>';
   else if (s.done) main = `<div class="welcome"><h1>${esc(s.who.name)}님,<br>오늘도 함께 달려요!</h1><p class="sub">이제 이 휴대폰에서는 바로 열려요</p><button class="big" data-start>시작하기</button></div>`;
   else if (s.who) main = `<div class="hello"><h1>${esc(s.who.name)}님, 반가워요</h1><button data-back>이름 바꾸기</button></div><p class="sub">공유받은 비밀번호 여섯 자리를 눌러주세요</p><div class="dots" role="img" aria-label="여섯 자리 중 ${s.pin.length}자리 입력함">${[0, 1, 2, 3, 4, 5].map((i) => `<i${i < s.pin.length ? ' class="on"' : ''}></i>`).join('')}</div><p class="msg" role="alert">${esc(s.msg)}</p><div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '지움'].map((k) => (k ? `<button data-key="${k}"${k === '지움' ? ' class="del"' : ''}${s.busy ? ' disabled' : ''}>${k}</button>` : '<span></span>')).join('')}</div>`;
   else main = `<h1>누구신가요?</h1><p class="sub">처음 한 번만 고르면 다음부터는 바로 열려요</p>${s.names ? `<div class="names">${s.names.map((n) => `<button data-who="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : `<p class="msg" role="alert" style="margin-top:40px">${esc(s.msg || '불러오고 있어요')}</p>${s.msg ? '<button class="big" data-names>다시 불러오기</button>' : ''}`}`;
@@ -87,7 +87,7 @@ const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해�
 async function loadNames() {
   if (!s.invite) return render();
   s.msg = ''; render();
-  try { s.names = (await api('names', { invite: s.invite })).members; } catch (e) { s.msg = say(e); }
+  try { s.names = (await api('names', { invite: s.invite })).members; } catch (e) { if (e.message === 'invite') { store.set('invite', null); s.invite = null; } s.msg = say(e); }
   render();
 }
 async function login() {
@@ -128,6 +128,11 @@ app.addEventListener('click', (e) => {
     if (s.pin.length === 6) login(); else render();
   } else if ('start' in d) { s.done = false; render(); loadWeek(); }
   else if ('retry' in d) loadWeek(); else if ('names' in d) loadNames();
+  else if ('join' in d) {
+    const code = app.querySelector('#invite').value.trim().match(/#i=([\w-]{8,64})$/);
+    if (!code) { app.querySelector('.msg').textContent = '받은 링크 전체를 붙여 넣어주세요'; return; }
+    s.invite = code[1]; store.set('invite', s.invite); loadNames();
+  }
 });
 const refresh = () => { if (s.token && !s.done && s.tab === 'week' && !document.hidden) loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined); };
 document.addEventListener('visibilitychange', refresh);

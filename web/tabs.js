@@ -26,7 +26,7 @@ export function makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $ }
     return page('누적 기록', `${year}년 ${weekLabel(t.current)}까지`, `<div class="sum"><span>9명이 함께 ${(sum / 1000).toFixed(1)}km</span><span class="rust">누적 보상 ${won(paid)}</span></div>
 <div class="tot th"><span></span><span></span><span></span><span class="r">달린<br>거리</span><span class="c">30km<br>(총 ${t.weeks}주)</span><span class="c">정모<br>(총 ${t.meets}회)</span><span class="r">받은<br>보상</span></div>
 ${list.map((r) => `<div class="tot td${r.id === t.me.id ? ' me' : ''}"><span class="n">${r.rank ?? '–'}</span><span class="nm">${esc(r.name)}${r.recovering ? hospital : ''}</span><span class="mini"><i style="width:${(r.total / top * 100).toFixed(1)}%"></i></span><span class="r">${km(r.total)}<small> km</small></span><span class="c">${r.weeks}주</span><span class="c">${r.meets}회</span><span class="r rust">${won(r.reward)}</span></div>`).join('')}
-<p class="foot">거리와 정모는 오늘까지, 30km와 보상은 끝난 주만 세요</p>`);
+<p class="foot">거리와 정모는 오늘까지, 30km와 보상은 끝난 주만 세요${s.week?.samples ? '<br><span class="rust">지금은 예시 기록이 섞여 있어요</span>' : ''}</p>`);
   }
 
   // --- 회비

@@ -86,13 +86,14 @@ async function week(body: Record<string, unknown>, req: Request) {
     start = monday(parse(body.week));
     if (Number.isNaN(start) || start < first || start > current) throw new Fail(400, "input");
   }
-  const [members, runs, meets, settled] = await Promise.all([
+  const [members, runs, meets, settled, samples] = await Promise.all([
     db.from("members").select("id, name, recovery_from, recovery_to").order("sort_order").then(ok),
-    db.from("runs").select("member_id, started_at, distance_m").is("deleted_at", null)
+    db.from("runs").select("member_id, started_at, distance_m, source").is("deleted_at", null)
       .gte("started_at", new Date(start - KST).toISOString()).lt("started_at", new Date(start + 7 * DAY - KST).toISOString()).then(ok),
     db.from("meets").select("reward, meet_attendance(member_id)").gte("met_on", iso(start)).lt("met_on", iso(start + 7 * DAY)).then(ok),
     db.from("settlements").select("status, settlement_items(member_id, total)").eq("week_start", iso(start)).maybeSingle()
       .then((r) => { if (r.error) throw new Fail(500, "server"); return r.data; }),
+    db.from("runs").select("id", { count: "exact", head: true }).eq("source", "sample").then((r) => { if (r.error) throw new Fail(500, "server"); return (r.count ?? 0) > 0; }),
   ]);
   const rows = members.map((m) => {
     const days = [0, 0, 0, 0, 0, 0, 0];
@@ -103,11 +104,11 @@ async function week(body: Record<string, unknown>, req: Request) {
     if (settled?.status === "confirmed") reward = settled.settlement_items.find((i) => i.member_id === m.id)?.total ?? 0;
     // 부상 회복 기간이 이 주와 하루라도 겹치면 표시한다.
     const recovering = !!m.recovery_from && m.recovery_from <= iso(start + 6 * DAY) && (!m.recovery_to || m.recovery_to >= iso(start));
-    return { id: m.id, name: m.name, days, reward, recovering };
+    return { id: m.id, name: m.name, days, reward, recovering, sample: runs.some((r) => r.member_id === m.id && r.source === "sample") };
   });
   return {
     me: { id: user.id, admin: user.is_admin }, first: iso(first), current: iso(current), start: iso(start),
-    today: iso(today), confirmed: settled?.status === "confirmed", rows,
+    today: iso(today), confirmed: settled?.status === "confirmed", samples, rows,
   };
 }
 

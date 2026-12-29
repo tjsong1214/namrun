@@ -185,7 +185,7 @@ public class MainActivity extends Activity {
                     web.evaluateJavascript("window.namrunRefresh && window.namrunRefresh()", null);
                     if (show && announce) {
                         announce = false;
-                        tell("가민과 연결됐어요", "최근 2주 동안의 달리기 " + count + "개를 확인했어요.\n"
+                        tell("가민과 연결됐어요", "최근 한 달 동안의 달리기 " + count + "개를 확인했어요.\n"
                                 + "1월 4일에 시작한 달리기부터 순위에 들어가요.\n\n자동으로 보내기: "
                                 + (Sync.has(this, Sync.BACKGROUND) ? "켜짐" : "꺼짐 (앱을 열 때 보내요)"));
                     }

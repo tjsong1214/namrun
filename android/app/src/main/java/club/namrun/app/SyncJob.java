@@ -28,7 +28,7 @@ public class SyncJob extends JobService {
             try {
                 Sync.run(getApplicationContext());
             } catch (Exception e) {
-                // 다음 주기에 다시 보낸다. 최근 14일을 매번 읽으므로 빠지는 기록이 없다.
+                // 다음 주기에 다시 보낸다. 최근 29일을 매번 읽으므로 빠지는 기록이 없다.
             }
             jobFinished(params, false);
         }).start();

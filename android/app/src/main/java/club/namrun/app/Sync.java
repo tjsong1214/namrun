@@ -39,7 +39,7 @@ final class Sync {
     static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
     private static final String GARMIN = "com.garmin.android.apps.connectmobile";
     private static final String URL_SYNC = "https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/sync";
-    private static final int DAYS = 14;
+    private static final int DAYS = 29; // 기본 권한으로 읽을 수 있는 30일 안쪽
     private static final Executor DIRECT = Runnable::run;
 
     private Sync() { }

@@ -1,5 +1,6 @@
 set -u
-say() { echo "::notice::$*"; }
+OUT=""; N=0
+say() { OUT="$OUT$* %0A"; N=$((N+1)); if [ $((N%3)) = 0 ]; then echo "::notice::$OUT"; OUT=""; fi; }
 export JAVA_HOME="$JAVA_HOME_17_X64"
 printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/k.p12"; export NAMRUN_KEYSTORE="$RUNNER_TEMP/k.p12"
 sed -i "s/buildTypes {/buildTypes {\n debug { signingConfig signingConfigs.release }\n/; s/versionCode(.*/versionCode 1/" android/app/build.gradle
@@ -31,7 +32,7 @@ T64=$(printf 'a%.0s' $(seq 64)); js "NamrunApp.setToken('$T64');1" > /dev/null; 
 say "작업 예약: $(adb shell dumpsys jobscheduler | grep -A12 "JOB.*$P/.SyncJob" | grep -E 'PERIODIC|JOB' | tr -s ' ' | tr '\n' ' ' | cut -c1-250)"
 adb shell input keyevent HOME; sleep 2; adb shell cmd jobscheduler run -f $P 1; sleep 6; adb shell cmd jobscheduler run -f $P 1; sleep 6
 say "정모 알림: $(notes)"; say "서버가 받은 요청: $(tr '\n' '|' < /tmp/srv.log | cut -c1-600)"
-adb shell cmd statusbar expand-notifications; sleep 3; tap '새 정모가 기록됐어요!'; sleep 6; say "정모 알림을 누른 뒤 $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -s ' ') / $(js 'typeof window.namrunMeet')"
+adb shell cmd statusbar expand-notifications; sleep 4; say "알림창1 $(ui)"; js 'window.stay=1' > /dev/null; tap '새 정모가 기록됐어요!'; sleep 6; say "정모 알림을 누른 뒤 $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -s ' ') / $(js 'typeof window.namrunMeet')"
 adb shell cmd notification cancel_all > /dev/null 2>&1
 adb shell settings put global auto_time 0; adb shell date -u 010313592027.40; sleep 40
 say "일요일 23시 알림 ($(adb shell date -u)): $(notes)"
@@ -43,4 +44,4 @@ js "window.T=[];window.namrunUpdate=t=>T.push(t);NamrunApp.update();1"; sleep 3;
 tap 'Allow from this source'; sleep 3; adb shell input keyevent BACK; sleep 15
 say "진행 $(js 'JSON.stringify(window.T)')"; say "설치 창 $(ui)"; tap 'Update|Install|UPDATE'; sleep 20
 say "설치된 버전 $(adb shell dumpsys package $P | grep -m1 versionName | tr -s ' ') / 화면 $(ui)"
-adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -20 | sed 's/^/::warning::/' ; exit 0
+adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -8 | sed 's/^/::warning::/'; echo "::notice::$OUT"; exit 0

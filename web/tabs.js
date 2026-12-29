@@ -1,5 +1,5 @@
 // 누적, 회비, 정모 탭
-import { scene, logo, attend, absent, noPhoto } from './art.js';
+import { scene, logo, running, attend, absent, noPhoto } from './art.js';
 import { add, km, weekLabel, won, rankAll } from './calc.js';
 
 const money = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -12,7 +12,7 @@ const KINDS = { dues: '추가 회비', interest: '이자 입금', cost: '기타 
 const digits = (v) => Number(String(v).replace(/[^0-9]/g, '')) || 0;
 
 export function makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $ }) {
-  const st = { total: null, fund: null, meet: null, error: '', sheet: null, view: 'list', id: null, form: null, photo: 0, busy: false, note: '' };
+  const st = { year: null, total: null, fund: null, meet: null, error: '', sheet: null, view: 'list', id: null, form: null, photo: 0, busy: false, note: '' };
   const call = (action, data) => api(action, data, 'crew');
   const page = (title, sub, body, extra = '') => `${scene}<header class="head">${logo}<h1 class="tab">${title}</h1><p>${sub}</p></header><main class="sheet">${body}</main>${nav()}${extra}`;
   const waiting = () => `<p class="wait">${esc(st.error || '불러오고 있어요')}</p>${st.error ? '<button class="big" data-again>다시 불러오기</button>' : ''}`;
@@ -22,11 +22,12 @@ export function makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $ }
     const t = st.total;
     if (!t) return page('누적 기록', '올해 함께 달린 기록', waiting());
     const list = rankAll(t.rows), top = Math.max(1, list[0].total), sum = list.reduce((a, r) => a + r.total, 0), paid = list.reduce((a, r) => a + r.reward, 0);
-    const year = at(add(t.current, 3)).getUTCFullYear();
-    return page('누적 기록', `${year}년 ${weekLabel(t.current)}까지`, `<div class="sum"><span>9명이 함께 ${(sum / 1000).toFixed(1)}km</span><span class="rust">누적 보상 ${won(paid)}</span></div>
+    const years = `<div class="years" role="group" aria-label="연도 고르기">${t.years.map((y) => `<button data-year="${y}" aria-pressed="${y === (st.year ?? t.year)}">${y}년</button>`).join('')}</div>`;
+    if (t.year > t.now || t.today < t.from) return page('누적 기록', `${t.year}년`, `${years}<div class="next">${running}<h2>${t.year}년에도 함께 달려요!</h2><p>${md(t.from)}부터 기록이 쌓여요</p></div>`);
+    return page('누적 기록', t.year === t.now ? `${t.year}년 ${weekLabel(t.current)}까지` : `${t.year}년 한 해 기록`, `${years}<div class="sum"><span>9명이 함께 ${(sum / 1000).toFixed(1)}km</span><span class="rust">누적 보상 ${won(paid)}</span></div>
 <div class="tot th"><span></span><span></span><span></span><span class="r">달린<br>거리</span><span class="c">30km<br>(총 ${t.weeks}주)</span><span class="c">정모<br>(총 ${t.meets}회)</span><span class="r">받은<br>보상</span></div>
 ${list.map((r) => `<div class="tot td${r.id === t.me.id ? ' me' : ''}"><span class="n">${r.rank ?? '–'}</span><span class="nm">${esc(r.name)}${r.recovering ? hospital : ''}</span><span class="mini"><i style="width:${(r.total / top * 100).toFixed(1)}%"></i></span><span class="r">${km(r.total)}<small> km</small></span><span class="c">${r.weeks}주</span><span class="c">${r.meets}회</span><span class="r rust">${won(r.reward)}</span></div>`).join('')}
-<p class="foot">거리와 정모는 오늘까지, 30km와 보상은 끝난 주만 세요${s.week?.samples ? '<br><span class="rust">지금은 예시 기록이 섞여 있어요</span>' : ''}</p>`);
+<p class="foot">${t.year === t.now ? '거리와 정모는 오늘까지, 30km와 보상은 끝난 주만 세요' : ''}${s.week?.samples && t.year === t.now ? '<br><span class="rust">지금은 예시 기록이 섞여 있어요</span>' : ''}</p>`);
   }
 
   // --- 회비
@@ -185,14 +186,19 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
   const ACT = { total: 'total', fund: 'fund', meet: 'meets' };
   async function load(tab) {
     st.error = '';
-    try { st[tab] = await call(ACT[tab]); } catch (e) { if (e.message === 'device') throw e; st.error = say(e); }
+    const year = st.year;
+    try {
+      const got = await call(ACT[tab], tab === 'total' && year ? { year } : undefined);
+      if (tab === 'total' && year !== st.year) return; // 그사이 다른 해를 골랐다
+      st[tab] = got;
+    } catch (e) { if (e.message === 'device') throw e; st.error = say(e); }
     if (s.tab === tab && !st.sheet && !st.form && !st.photo) render();
   }
   return {
     has: (tab) => tab in ACT,
     view: (tab) => ({ total: totalView, fund: fundView, meet: meetView }[tab]()),
     load,
-    reset() { Object.assign(st, { sheet: null, view: 'list', form: null, photo: 0, note: '', error: '' }); },
+    reset() { if (st.total && st.total.year !== st.total.now) st.total = null; Object.assign(st, { year: null, sheet: null, view: 'list', form: null, photo: 0, note: '', error: '' }); },
     input(el) {
       const k = el.dataset.in; if (!k) return;
       if (k === 'amount') {
@@ -212,6 +218,7 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
     },
     async click(d) {
       if ('again' in d) load(s.tab);
+      else if (d.year) { st.year = Number(d.year); render(); await load('total'); }
       else if ('sheet' in d) { st.sheet = { kind: 'dues', amount: '', memo: '' }; st.note = ''; push(); render(); }
       else if ('close' in d || 'back2' in d) history.back();
       else if (d.kind) { st.sheet.kind = d.kind; st.note = ''; render(); }

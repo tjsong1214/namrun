@@ -148,3 +148,6 @@ nav [aria-current] .home { background: #FFD0B5; }
 .sample { margin: -4px 0 10px; padding: 7px 12px; border-radius: 10px; background: #FFF0E7; color: var(--rust); font-size: 14px; line-height: 18px; text-align: center; }
 .tag { padding: 0 6px; border-radius: 6px; background: #E3EDE8; color: var(--soft); font-size: 12px; line-height: 17px; }
 .example { display: inline-block; margin: 6px 0 0; padding: 7px 14px; border-radius: 10px; background: var(--orange); color: var(--ink); font-size: 16px; line-height: 20px; }
+.years { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 14px; background: #EDF3EF; }
+.years button { height: 44px; padding: 0; border: 0; border-radius: 11px; background: none; font-size: 16px; color: var(--soft); } .years button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 63, 51, .18); }
+.next { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 34px; } .next svg { border-radius: 50%; background: #D9EFE5; } .next h2 { margin: 22px 0 0; font-size: 24px; line-height: 32px; font-weight: 400; } .next p { margin: 6px 0 0; font-size: 16px; line-height: 24px; color: var(--soft); }

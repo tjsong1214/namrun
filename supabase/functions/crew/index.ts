@@ -51,20 +51,28 @@ async function calendar() {
 }
 const people = async () => ok(await db.from("members").select("id, name, recovery_from, recovery_to").order("sort_order"));
 
-async function total(_: Body, user: User) {
-  const cal = await calendar();
+/** 주차와 같은 규칙: 목요일이 속한 해가 그 주의 해. 한 해는 1월 4일이 있는 주부터 시작한다. */
+const yearOf = (week: string) => new Date(parse(week) + 3 * DAY).getUTCFullYear();
+const yearStart = (y: number) => monday(Date.UTC(y, 0, 4));
+
+async function total(b: Body, user: User) {
+  const cal = await calendar(), now = yearOf(cal.current), y0 = yearOf(cal.first);
+  const years = Array.from({ length: Math.max(3, now - y0 + 1) }, (_, i) => y0 + i);
+  const year = b.year === undefined ? now : whole(b.year, y0, years[years.length - 1]);
+  const from = Math.max(yearStart(year), parse(cal.first)), to = yearStart(year + 1);
   const [members, sums, meets] = await Promise.all([
-    people(), db.rpc("member_totals", { p_today: cal.today }).then(ok),
-    db.from("meets").select("id", { count: "exact", head: true }).gte("met_on", cal.first),
+    people(), db.rpc("member_totals_between", { p_today: cal.today, p_from: iso(from), p_to: iso(to) }).then(ok),
+    db.from("meets").select("id", { count: "exact", head: true }).gte("met_on", iso(from)).lt("met_on", iso(to)),
   ]);
   if (meets.error) throw new Fail(500, "server");
   // deno-lint-ignore no-explicit-any
   const by = new Map((sums as any[]).map((x) => [x.member_id, x]));
   return {
-    ...cal, me: { id: user.id }, weeks: Math.max(0, (parse(cal.current) - parse(cal.first)) / (7 * DAY)), meets: meets.count ?? 0,
+    ...cal, me: { id: user.id }, year, years, now, from: iso(from),
+    weeks: Math.max(0, (Math.min(parse(cal.current), to) - from) / (7 * DAY)), meets: meets.count ?? 0,
     rows: members.map((m) => ({
       id: m.id, name: m.name, total: by.get(m.id).distance_m, weeks: by.get(m.id).weeks, meets: by.get(m.id).meets, reward: by.get(m.id).reward,
-      recovering: !!m.recovery_from && m.recovery_from <= cal.today && (!m.recovery_to || m.recovery_to >= cal.today),
+      recovering: year === now && !!m.recovery_from && m.recovery_from <= cal.today && (!m.recovery_to || m.recovery_to >= cal.today),
     })),
   };
 }

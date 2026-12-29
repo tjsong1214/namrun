@@ -129,6 +129,8 @@ app.addEventListener('click', (e) => {
 const refresh = () => { if (s.token && !s.done && s.tab === 'week' && !document.hidden) loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined); };
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
+// 앱이 열린 채로 초대 링크를 다시 누른 경우
+window.addEventListener('hashchange', () => { if (!s.token) location.reload(); });
 
 render();
 if (s.token) loadWeek(); else loadNames();

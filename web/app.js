@@ -194,7 +194,7 @@ const release = (e) => {
 app.addEventListener('touchend', release);
 app.addEventListener('touchcancel', release);
 
-// 옆으로 밀어 탭 이동. 민 방향에 있는 탭으로 가고, 양 끝에서는 더 가지 않는다.
+// 옆으로 밀어 탭 이동. 왼쪽으로 밀면 오른쪽 탭으로 가고, 양 끝에서는 더 가지 않는다.
 let swipe = null;
 app.addEventListener('touchstart', (e) => {
   const t = e.touches[0], edge = 24; // 화면 끝은 휴대폰의 '뒤로 가기' 동작에 양보한다
@@ -215,7 +215,7 @@ app.addEventListener('touchend', (e) => {
   if (!from?.go || pulling) return;
   const dx = t.clientX - from.x, dy = t.clientY - from.y;
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || e.timeStamp - from.at > 700) return;
-  const next = TABS[TABS.findIndex(([id]) => id === s.tab) + Math.sign(dx)];
+  const next = TABS[TABS.findIndex(([id]) => id === s.tab) - Math.sign(dx)];
   if (!next) return;
   goTab(next[0]);
   app.querySelector('.sheet')?.classList.add(dx > 0 ? 'in-right' : 'in-left');
@@ -223,7 +223,20 @@ app.addEventListener('touchend', (e) => {
 // 앱이 열린 채로 초대 링크를 다시 누른 경우
 window.addEventListener('hashchange', () => { if (!s.token) location.reload(); });
 
+// 새 화면이 게시됐으면 바로 다시 연다. 글을 쓰거나 비밀번호를 누르는 중에는 기다린다.
+const version = document.querySelector('meta[name=version]').content;
+async function checkVersion() {
+  if (version === 'dev' || document.hidden || !s.token || s.done || pulling || tabs.inside()) return;
+  try {
+    const now = (await (await fetch('./version.json', { cache: 'no-store' })).json()).version;
+    if (now === version || sessionStorage.getItem('namrun.reload') === now || tabs.inside()) return;
+    sessionStorage.setItem('namrun.reload', now); location.reload();
+  } catch { /* 다음에 다시 확인한다 */ }
+}
+document.addEventListener('visibilitychange', checkVersion);
+setInterval(checkVersion, 60000);
+
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); loadWeek(); } else loadNames();
+if (s.token) { tellApp(); loadWeek(); checkVersion(); } else loadNames();

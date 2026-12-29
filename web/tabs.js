@@ -61,7 +61,7 @@ ${rows.length ? rows.map((e) => `<${e.week_start ? `button data-report="${e.week
     if (!r) return page('주별 결산', '누구에게 얼마를 보내야 하나요?', waiting());
     const list = rankAll(r.rows), cols = columns(r), late = list.some((x) => x.late), pay = list.filter((x) => x.reward);
     const mark = (on, art) => `<span class="c">${on ? art : '<i>-</i>'}</span>`;
-    return page(weekNav('rw', r, '지난주 결산', '다음 주 결산'), `주별 결산\n${weekRange(r.start)}`, `<div class="bar2"><button class="back" data-back2>${chevron('M15 5l-7 7 7 7')}돌아가기</button>${r.sample ? '<span class="tag ex">예시 기록</span>' : ''}</div>
+    return page(weekNav('rw', r, '지난주 결산', '다음 주 결산'), `${weekRange(r.start)}\n주별 결산`, `<div class="bar2"><button class="back" data-back2>${chevron('M15 5l-7 7 7 7')}돌아가기</button>${r.sample ? '<span class="tag ex">예시 기록</span>' : ''}</div>
 <p class="state ${r.state}">${STATE[r.state]}</p>
 <p class="cap">${r.state === 'running' ? '지금까지의 보상' : '보낼 보상'}</p><div class="bal">${money(r.sum)}<small>원</small></div>${r.treasurer && r.state === 'confirmed' ? `<p class="soft">${esc(r.treasurer)}님, 확인 후 송금 부탁드려요. 나중에는 이 기능도 AI로 구현해볼게요</p>` : ''}
 <div class="rt th" style="--n:${cols.length + 1}"><span></span><span></span><span class="r">달린<br>거리</span><span class="c">30km<br><em>1만원</em></span>${cols.map((c) => `<span class="c${c.id ? '' : ' none'}">${c.name.replace(' ', '<br>')}<br><em>${c.pay}</em></span>`).join('')}<span class="r">받을<br>보상</span></div>

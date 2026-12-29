@@ -13,11 +13,10 @@ export function weekRange(start) {
   const a = at(start), b = at(add(start, 6)), m = b.getUTCMonth();
   return `${a.getUTCMonth() + 1}월 ${a.getUTCDate()}일~${m === a.getUTCMonth() ? '' : m + 1 + '월 '}${b.getUTCDate()}일`;
 }
-export function weekStatus({ start, today, first, confirmed }) {
+export function weekStatus({ start, today, first }) {
   if (today < first) return `${at(first).getUTCMonth() + 1}월 ${at(first).getUTCDate()}일에 출발해요`;
-  if (confirmed) return '결과가 확정됐어요';
   const left = Math.round((at(add(start, 6)) - at(today)) / DAY);
-  if (left < 0) return '정산을 기다리고 있어요';
+  if (left < 0) return ''; // 지난주는 날짜만 보여준다
   return left === 0 ? '오늘이 마지막 날이에요' : left === 1 ? '하루 남았어요' : `${left}일 남았어요`;
 }
 /** 30km가 안 됐는데 반올림해서 30.0으로 보이지 않게 한다 */

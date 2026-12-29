@@ -27,12 +27,17 @@ export function km(m) {
 }
 export const won = (n) => (n && n % 10000 === 0 ? `${n / 10000}만원` : `${n.toLocaleString('ko-KR')}원`);
 
-/** 순위표. 거리가 같으면 멤버 순서(서버가 준 순서)를 따른다. */
+/**
+ * 순위표. 거리가 같으면 공동 순위(네 명이 뛰었으면 나머지는 모두 5위).
+ * 아직 아무도 안 뛰었거나, 부상 회복 중이라 기록이 없으면 순위를 매기지 않고 null로 둔다.
+ */
 export function board(rows) {
-  const list = rows.map((r) => ({ ...r, total: r.days.reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);
-  const full = Math.max(GOAL, list[0]?.total ?? 0);
+  const list = rows.map((r) => ({ ...r, total: r.days.reduce((a, b) => a + b, 0) }))
+    .map((r) => ({ ...r, resting: !!r.recovering && r.total === 0 }))
+    .sort((a, b) => a.resting - b.resting || b.total - a.total);
+  const top = Math.max(0, ...list.map((r) => r.total)), full = Math.max(GOAL, top);
   return {
     goal: GOAL / full, sum: list.reduce((a, r) => a + r.total, 0), done: list.filter((r) => r.total >= GOAL).length,
-    list: list.map((r, i) => ({ ...r, rank: i + 1, done: r.total >= GOAL, width: r.total / full })),
+    list: list.map((r) => ({ ...r, rank: r.resting || !top ? null : 1 + list.filter((o) => o.total > r.total).length, done: r.total >= GOAL, width: r.total / full })),
   };
 }

@@ -13,10 +13,23 @@ const invited = new URLSearchParams(location.hash.slice(1)).get('i');
 if (invited) store.set('invite', invited);
 const preview = new URLSearchParams(location.search).has('preview'); // 예시 기록으로 화면만 보기
 
-const s = { token: store.get('token'), invite: invited || store.get('invite'), tab: 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '' };
+const s = { token: store.get('token'), invite: invited || store.get('invite'), tab: 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '', pull: '' };
 
 /** 안드로이드 앱 안에서 열렸으면 기록을 보낼 수 있게 로그인 상태를 알린다. */
 const tellApp = () => window.NamrunApp?.setToken(s.token || '');
+
+/**
+ * 휴대폰에 가민 기록을 다시 읽어 보내라고 한다. 앱은 로그인 상태가 바뀔 때 기록을 보내므로 다시 알려서 시킨다.
+ * 다 보내면 앱이 namrunRefresh를 부른다. 오래 걸리면 기다리지 않는다.
+ */
+let synced = null;
+const syncGarmin = () => new Promise((resolve) => {
+  if (!window.NamrunApp || !s.token || preview) return resolve();
+  const end = () => { clearTimeout(timer); synced = null; resolve(); };
+  const timer = setTimeout(end, 15000);
+  synced = end;
+  window.NamrunApp.setToken(''); tellApp();
+});
 
 async function api(action, data = {}) {
   let r;
@@ -30,6 +43,7 @@ async function api(action, data = {}) {
 
 const icon = (p) => `<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const chevron = (d) => `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const hospital = '<svg role="img" aria-label="부상 회복 중" width="19" height="18" viewBox="0 0 19 18"><path d="M1 17V7.500A1.500 1.500 0 0 1 2.500 6H4V2.500A1.500 1.500 0 0 1 5.500 1h8A1.500 1.500 0 0 1 15 2.500V6h1.500A1.500 1.500 0 0 1 18 7.500V17Z" fill="#fff" stroke="#143F33" stroke-width="1.800" stroke-linejoin="round"/><path d="M9.500 3.800v5.400M6.800 6.500h5.400" stroke="#FF7A45" stroke-width="2.200" stroke-linecap="round"/><path d="M8 17v-4h3v4" fill="#143F33"/></svg>';
 const TABS = [
   ['total', '누적', icon('<path d="M4 20h16M6 20v-6h3v6M11 20V9h3v11M16 20V4h3v16"/>')],
   ['fund', '회비', icon('<path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.500H5.500A1.500 1.500 0 0 1 4 18zM4 7.500L15.500 4v3.500M16 13.500h.01"/>')],
@@ -50,9 +64,9 @@ const soon = ([title, sub, h, p]) => `${scene}<header class="head">${logo}<h1 cl
 function row(r, w) {
   const open = s.open === r.id, top = Math.max(...r.days, 1);
   const gap = Math.abs(r.total - GOAL), ended = w.today > add(w.start, 6);
-  const note = r.done ? `목표보다 ${km(gap)}km 더 달렸어요` : `30km${ended ? '에' : '까지'} ${km(Math.max(gap, 100))}km ${ended ? '모자랐어요' : '남았어요'}`;
+  const note = r.resting ? '건강한 복귀를 기원합니다' : r.done ? `목표보다 ${km(gap)}km 더 달렸어요` : `30km${ended ? '에' : '까지'} ${km(Math.max(gap, 100))}km ${ended ? '모자랐어요' : '남았어요'}`;
   const more = !open ? '' : `<div class="more" id="more-${r.id}"><div class="days">${r.days.map((m, i) => `<div>${m ? `<span>${km(m)}</span>` : ''}<i${m ? '' : ' class="none"'} style="height:${m ? Math.max(6, Math.round(m / top * 38)) : 4}px"></i><b>${'월화수목금토일'[i]}</b></div>`).join('')}</div><div class="note"><span>${note}</span><span class="rust">보상 ${won(r.reward)}</span></div></div>`;
-  return `<li class="row${r.done ? ' done' : ''}${r.id === w.me.id ? ' me' : ''}${open ? ' open' : ''}"><button data-open="${r.id}" aria-expanded="${open}"><span class="rank">${r.rank}</span><span class="body"><span class="line"><span class="who">${esc(r.name)}${r.done ? cap : ''}</span><span class="dist"><span>${km(r.total)}<small> km</small></span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#7E978D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${open ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'}"/></svg></span></span><span class="track"><span class="bar" style="width:${(r.width * 100).toFixed(2)}%"></span><span class="notch"></span></span></span></button>${more}</li>`;
+  return `<li class="row${r.done ? ' done' : ''}${r.id === w.me.id ? ' me' : ''}${open ? ' open' : ''}"><button data-open="${r.id}" aria-expanded="${open}"><span class="rank">${r.rank ?? '<span aria-label="순위 없음">–</span>'}</span><span class="body"><span class="line"><span class="who">${esc(r.name)}${r.recovering ? hospital : ''}${r.done ? cap : ''}</span><span class="dist">${r.resting ? '<span class="rest">부상 회복 중</span>' : `<span>${km(r.total)}<small> km</small></span>`}<svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#7E978D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${open ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'}"/></svg></span></span>${r.resting ? '<span class="track wish">건강한 복귀를 기원합니다</span>' : `<span class="track"><span class="bar" style="width:${(r.width * 100).toFixed(2)}%"></span><span class="notch"></span></span>`}</span></button>${more}</li>`;
 }
 function weekView() {
   const w = s.week;
@@ -60,7 +74,7 @@ function weekView() {
   const b = board(w.rows), flip = b.goal > 0.88;
   return `${scene}<header class="head">${logo}<h1>${weekLabel(w.start)}</h1><p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
 <div class="arrows"><button data-week="-7" aria-label="지난주 보기"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-week="7" aria-label="다음 주 보기"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>
-<main class="sheet"><div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
+<main class="sheet"><p class="pull" role="status">${s.pull}</p><div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
 <div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div></main>${nav()}`;
 }
 
@@ -134,13 +148,51 @@ app.addEventListener('click', (e) => {
     s.invite = code[1]; store.set('invite', s.invite); loadNames();
   }
 });
-const refresh = () => { if (s.token && !s.done && s.tab === 'week' && !document.hidden) loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined); };
+const refresh = () => (s.token && !s.done && s.tab === 'week' && !document.hidden ? loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined) : undefined);
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
+setInterval(() => { if (!document.hidden && !synced) syncGarmin(); }, 120000); // 켜 두기만 해도 새 달리기가 들어오게
+
+// 아래로 당겨 새로고침: 가민 기록을 먼저 보내고 순위를 다시 받는다.
+const PULL = 64;
+let drag = null, pulling = false;
+const showPull = (px, text, smooth) => {
+  app.style.setProperty('--pull', `${px}px`); app.classList.toggle('settle', !!smooth);
+  if (text !== undefined) { s.pull = text; const el = app.querySelector('.pull'); if (el) el.textContent = text; }
+};
+const mine = () => s.week?.rows.find((r) => r.id === s.week.me.id)?.days.join();
+async function pullRefresh() {
+  pulling = true;
+  showPull(44, window.NamrunApp ? '가민 기록을 가져오고 있어요' : '새로고침하고 있어요', true);
+  const before = mine(), week = s.week.start;
+  await syncGarmin(); await refresh();
+  if (s.week?.start === week) showPull(44, s.error || (mine() !== before ? '새 기록이 들어왔어요!' : '새로 들어온 내 기록은 없어요'));
+  await new Promise((r) => setTimeout(r, 1800));
+  showPull(0, '', true); pulling = false;
+}
+app.addEventListener('touchstart', (e) => {
+  const sheet = app.querySelector('.sheet');
+  drag = e.touches.length === 1 && !pulling && s.tab === 'week' && s.week && s.token && !s.done && sheet.scrollTop <= 0 ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 } : null;
+}, { passive: true });
+app.addEventListener('touchmove', (e) => {
+  if (!drag) return;
+  const dy = e.touches[0].clientY - drag.y, dx = Math.abs(e.touches[0].clientX - drag.x);
+  if (!drag.d && (dy < 8 || dx > dy)) { if (dy < -8 || dx > 12) drag = null; return; }
+  if (e.cancelable) e.preventDefault();
+  drag.d = Math.max(1, Math.min(96, (dy - 8) * 0.5));
+  showPull(drag.d, drag.d >= PULL ? '놓으면 새로고침해요' : '아래로 당겨 새로고침');
+}, { passive: false });
+const release = (e) => {
+  const d = drag?.d; drag = null;
+  if (!d || pulling) return;
+  if (e.type === 'touchend' && d >= PULL) pullRefresh(); else showPull(0, '', true);
+};
+app.addEventListener('touchend', release);
+app.addEventListener('touchcancel', release);
 // 앱이 열린 채로 초대 링크를 다시 누른 경우
 window.addEventListener('hashchange', () => { if (!s.token) location.reload(); });
 
-window.namrunRefresh = refresh;
+window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
 if (s.token) { tellApp(); loadWeek(); } else loadNames();

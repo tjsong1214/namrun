@@ -87,7 +87,7 @@ async function week(body: Record<string, unknown>, req: Request) {
     if (Number.isNaN(start) || start < first || start > current) throw new Fail(400, "input");
   }
   const [members, runs, meets, settled] = await Promise.all([
-    db.from("members").select("id, name").order("sort_order").then(ok),
+    db.from("members").select("id, name, recovery_from, recovery_to").order("sort_order").then(ok),
     db.from("runs").select("member_id, started_at, distance_m").is("deleted_at", null)
       .gte("started_at", new Date(start - KST).toISOString()).lt("started_at", new Date(start + 7 * DAY - KST).toISOString()).then(ok),
     db.from("meets").select("reward, meet_attendance(member_id)").gte("met_on", iso(start)).lt("met_on", iso(start + 7 * DAY)).then(ok),
@@ -101,7 +101,9 @@ async function week(body: Record<string, unknown>, req: Request) {
     let reward = total >= GOAL_M ? GOAL_REWARD : 0;
     for (const x of meets) if (x.meet_attendance.some((a) => a.member_id === m.id)) reward += x.reward;
     if (settled?.status === "confirmed") reward = settled.settlement_items.find((i) => i.member_id === m.id)?.total ?? 0;
-    return { id: m.id, name: m.name, days, reward };
+    // 부상 회복 기간이 이 주와 하루라도 겹치면 표시한다.
+    const recovering = !!m.recovery_from && m.recovery_from <= iso(start + 6 * DAY) && (!m.recovery_to || m.recovery_to >= iso(start));
+    return { id: m.id, name: m.name, days, reward, recovering };
   });
   return {
     me: { id: user.id, admin: user.is_admin }, first: iso(first), current: iso(current), start: iso(start),

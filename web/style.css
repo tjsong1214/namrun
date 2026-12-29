@@ -147,3 +147,4 @@ nav [aria-current] .home { background: #FFD0B5; }
 .zz { animation: zz 1.8s ease-in-out infinite alternate; } @keyframes zz { from { transform: translateY(8px); } to { transform: translateY(-14px); } } @media (prefers-reduced-motion: reduce) { .zz { animation: none; } }
 .sample { margin: -4px 0 10px; padding: 7px 12px; border-radius: 10px; background: #FFF0E7; color: var(--rust); font-size: 14px; line-height: 18px; text-align: center; }
 .tag { padding: 0 6px; border-radius: 6px; background: #E3EDE8; color: var(--soft); font-size: 12px; line-height: 17px; }
+.example { display: inline-block; margin: 6px 0 0; padding: 7px 14px; border-radius: 10px; background: var(--orange); color: var(--ink); font-size: 16px; line-height: 20px; }

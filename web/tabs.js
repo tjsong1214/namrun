@@ -46,7 +46,7 @@ ${list.map((r) => `<div class="tot td${r.id === t.me.id ? ' me' : ''}"><span cla
     if (!f) return page('회비', '함께 쓰는 돈', waiting());
     let run = 0;
     const rows = f.rows.map((e) => { run += e.amount; return { ...e, run }; }).reverse();
-    return page('회비', '함께 쓰는 돈', `${f.rows.some((e) => e.entry_on < '2027-01-01') ? '<p class="sample">예시 내역이에요. 1월부터 새로 시작해요</p>' : ''}<p class="cap">현재 회비 잔액</p><div class="bal">${money(f.balance)}<small>원</small></div>${f.weeks === null ? '' : `<p class="soft">지금처럼 보상하면 약 ${f.weeks}주 더 쓸 수 있어요</p>`}
+    return page('회비', '함께 쓰는 돈', `<p class="cap">현재 회비 잔액</p><div class="bal">${money(f.balance)}<small>원</small></div>${f.rows.some((e) => e.entry_on < '2027-01-01') ? '<p class="example">예시 내역이에요. 1월부터 새로 시작해요</p>' : ''}
 <div class="lh"><span>입출금 내역</span>${f.admin ? '<button data-sheet>내역 추가</button>' : ''}</div>
 ${rows.length ? rows.map((e) => `<div class="le"><span>${esc(title(e))}<br><small>${md(e.entry_on)}${e.kind === 'reward' && e.memo ? `<br>${esc(e.memo)}` : ''}</small></span><span class="r${e.amount < 0 ? '' : ' plus'}">${e.amount < 0 ? '-' : '+'}${money(Math.abs(e.amount))}원<br><small>잔액 ${money(e.run)}원</small></span></div>`).join('') : '<p class="wait">아직 내역이 없어요</p>'}`, st.sheet ? sheetView() : '');
   }

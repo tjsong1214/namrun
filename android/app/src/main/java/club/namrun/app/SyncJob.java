@@ -23,6 +23,7 @@ public class SyncJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        Reminder.check(this); // 예약한 알림이 어떤 이유로든 빠졌을 때를 위해
         if (Sync.token(this).isEmpty() || !Sync.has(this, Sync.BACKGROUND)) return false;
         new Thread(() -> {
             try {

@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -21,6 +22,7 @@ import android.webkit.WebViewClient;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -34,6 +36,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean asking;
     private boolean announce;
+    private boolean updating;
     private ValueCallback<Uri[]> picking;
 
     @Override
@@ -75,7 +78,27 @@ public class MainActivity extends Activity {
         // 이 화면에는 우리 주소만 열리므로 다른 사이트는 이 기능을 부를 수 없다.
         web.addJavascriptInterface(new Bridge(), "NamrunApp");
         setContentView(web);
-        web.loadUrl(HOME + invite(getIntent()));
+        Updater.listener = text -> toWeb("namrunUpdate", JSONObject.quote(text));
+        String week = state == null ? week(getIntent()) : "";
+        web.loadUrl(HOME + (week.isEmpty() ? invite(getIntent()) : "#w=" + week));
+    }
+
+    @Override
+    protected void onDestroy() {
+        Updater.listener = null;
+        super.onDestroy();
+    }
+
+    private void toWeb(String function, String argument) {
+        runOnUiThread(() -> {
+            if (!isDestroyed()) web.evaluateJavascript("window." + function + " && window." + function + "(" + argument + ")", null);
+        });
+    }
+
+    /** 알림을 눌러 들어왔을 때 보여줄 주 */
+    private static String week(Intent intent) {
+        String week = intent.getStringExtra("week");
+        return week != null && week.matches("\\d{4}-\\d{2}-\\d{2}") ? week : "";
     }
 
     private static String invite(Intent intent) {
@@ -90,12 +113,45 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         String invite = invite(intent);
         if (!invite.isEmpty()) web.loadUrl(HOME + invite);
+        else if (!week(intent).isEmpty()) toWeb("namrunReport", "'" + week(intent) + "'");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (Sync.canRead(this)) sync();
+        if (updating) {
+            updating = false;
+            if (getPackageManager().canRequestPackageInstalls()) update();
+            else Updater.tell("설치를 허용하면 업데이트할 수 있어요");
+        }
+    }
+
+    private void update() {
+        if (getPackageManager().canRequestPackageInstalls()) {
+            new Thread(() -> Updater.install(getApplicationContext())).start();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("처음 한 번만 허용해 주세요")
+                .setMessage("다음 화면에서 '男산 러닝클럽'의 설치 허용을 켜고 뒤로 돌아오면, 새 앱을 바로 받아요.")
+                .setPositiveButton("설정 열기", (d, w) -> {
+                    updating = true;
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                })
+                .setNegativeButton("나중에", null)
+                .show();
+    }
+
+    /** 관리자 휴대폰에서만 주간 알림을 켠다. */
+    private void remind(boolean on) {
+        if (!on || Sync.has(this, Reminder.PERMISSION)) {
+            Reminder.set(this, on);
+        } else if (Sync.canRead(this) && !announce && !Sync.prefs(this).getBoolean("askedNotify", false)) {
+            // 가민 연결 창과 겹치지 않게 연결이 끝난 뒤 한 번만 묻는다.
+            Sync.prefs(this).edit().putBoolean("askedNotify", true).apply();
+            requestPermissions(new String[]{Reminder.PERMISSION}, 3);
+        }
     }
 
     @Override
@@ -111,6 +167,33 @@ public class MainActivity extends Activity {
             boolean changed = !next.equals(Sync.token(MainActivity.this));
             Sync.prefs(MainActivity.this).edit().putString("token", next).apply();
             if (!next.isEmpty()) runOnUiThread(() -> ready(changed));
+        }
+
+        @JavascriptInterface
+        public int version() {
+            return Updater.current(MainActivity.this);
+        }
+
+        /** 새 버전이 있으면 화면에 알린다. */
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(() -> {
+                try {
+                    toWeb("namrunLatest", String.valueOf(Updater.latest()));
+                } catch (IOException e) {
+                    // 인터넷이 안 되면 다음에 다시 본다.
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void update() {
+            runOnUiThread(MainActivity.this::update);
+        }
+
+        @JavascriptInterface
+        public void setReminder(boolean on) {
+            runOnUiThread(() -> remind(on));
         }
 
         /** 결과 카드를 카카오톡 등으로 보내는 창을 연다. */
@@ -218,6 +301,9 @@ public class MainActivity extends Activity {
             else requestPermissions(new String[]{Sync.BACKGROUND}, 2);
         } else if (code == 2) {
             sync();
+        } else if (code == 3) {
+            if (Sync.has(this, Reminder.PERMISSION)) Reminder.set(this, true);
+            else tell("알림이 꺼져 있어요", "일요일 밤 알림을 받으려면 휴대폰 설정에서 '男산 러닝클럽'의 알림을 켜주세요.");
         }
     }
 

@@ -1,0 +1,134 @@
+import { logo, scene, loginScene, head, running, cap } from './art.js';
+import { GOAL, add, board, km, weekLabel, weekRange, weekStatus, won } from './calc.js';
+
+const API = 'https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/api';
+const app = document.getElementById('app');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const store = {
+  get(k) { try { return localStorage.getItem('namrun.' + k); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('namrun.' + k) : localStorage.setItem('namrun.' + k, v); } catch { /* 저장이 막힌 브라우저 */ } },
+};
+// 초대 코드는 주소의 # 뒤에 있어 서버 기록에 남지 않는다.
+const invited = new URLSearchParams(location.hash.slice(1)).get('i');
+if (invited) store.set('invite', invited);
+const preview = new URLSearchParams(location.search).has('preview'); // 예시 기록으로 화면만 보기
+
+const s = { token: store.get('token'), invite: invited || store.get('invite'), tab: 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '' };
+
+async function api(action, data = {}) {
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });
+  } catch { throw new Error('offline'); }
+  const body = await r.json().catch(() => ({ error: 'server' }));
+  if (!r.ok) throw new Error(body.error || 'server');
+  return body;
+}
+
+const icon = (p) => `<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const chevron = (d) => `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const TABS = [
+  ['total', '누적', icon('<path d="M4 20h16M6 20v-6h3v6M11 20V9h3v11M16 20V4h3v16"/>')],
+  ['fund', '회비', icon('<path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.500H5.500A1.500 1.500 0 0 1 4 18zM4 7.500L15.500 4v3.500M16 13.500h.01"/>')],
+  ['week', '이번 주', `<span class="home">${head}</span>`],
+  ['meet', '정모', icon('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.600 3.500 5.500"/>')],
+  ['race', '대회', icon('<circle cx="12" cy="15" r="5.500"/><path d="M8.500 10.500L5 3h4.500L12 8.500 14.500 3H19l-3.500 7.500"/>')],
+];
+const nav = () => `<nav aria-label="메뉴">${TABS.map(([id, t, i]) => `<button data-tab="${id}"${s.tab === id ? ' aria-current="page"' : ''}>${i}${t}</button>`).join('')}</nav>`;
+
+const SOON = {
+  total: ['누적 기록', '1월 4일부터 쌓여요', '누적 화면을 만들고 있어요', '올해 달린 거리와 받은 보상을\n여기에 담을게요'],
+  fund: ['회비', '함께 쓰는 돈', '회비 화면을 만들고 있어요', '잔액과 입출금 내역을\n여기에 담을게요'],
+  meet: ['정모', '토요일과 일요일', '정모 화면을 만들고 있어요', '함께 달린 날의 사진과 기록을\n여기에 담을게요'],
+  race: ['대회', '함께 나갈 첫 대회는?', '대회 화면은 준비 중이에요', '첫 대회가 정해지면\n일정과 기록을 여기에 담을게요'],
+};
+const soon = ([title, sub, h, p]) => `${scene}<header class="head">${logo}<h1 class="tab">${title}</h1><p>${sub}</p></header><main class="sheet soon">${running}<h2>${h}</h2><p>${p}</p></main>${nav()}`;
+
+function row(r, w) {
+  const open = s.open === r.id, top = Math.max(...r.days, 1);
+  const gap = Math.abs(r.total - GOAL), ended = w.today > add(w.start, 6);
+  const note = r.done ? `목표보다 ${km(gap)}km 더 달렸어요` : `30km${ended ? '에' : '까지'} ${km(Math.max(gap, 100))}km ${ended ? '모자랐어요' : '남았어요'}`;
+  const more = !open ? '' : `<div class="more" id="more-${r.id}"><div class="days">${r.days.map((m, i) => `<div>${m ? `<span>${km(m)}</span>` : ''}<i${m ? '' : ' class="none"'} style="height:${m ? Math.max(6, Math.round(m / top * 38)) : 4}px"></i><b>${'월화수목금토일'[i]}</b></div>`).join('')}</div><div class="note"><span>${note}</span><span class="rust">보상 ${won(r.reward)}</span></div></div>`;
+  return `<li class="row${r.done ? ' done' : ''}${r.id === w.me.id ? ' me' : ''}${open ? ' open' : ''}"><button data-open="${r.id}" aria-expanded="${open}"><span class="rank">${r.rank}</span><span class="body"><span class="line"><span class="who">${esc(r.name)}${r.done ? cap : ''}</span><span class="dist"><span>${km(r.total)}<small> km</small></span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#7E978D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${open ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'}"/></svg></span></span><span class="track"><span class="bar" style="width:${(r.width * 100).toFixed(2)}%"></span><span class="notch"></span></span></span></button>${more}</li>`;
+}
+function weekView() {
+  const w = s.week;
+  if (!w) return `${scene}<header class="head">${logo}<h1>이번 주</h1></header><main class="sheet soon"><p>${esc(s.error || '기록을 불러오고 있어요')}</p>${s.error ? '<button class="big" data-retry>다시 불러오기</button>' : ''}</main>${nav()}`;
+  const b = board(w.rows), flip = b.goal > 0.88;
+  return `${scene}<header class="head">${logo}<h1>${weekLabel(w.start)}</h1><p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
+<div class="arrows"><button data-week="-7" aria-label="지난주 보기"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-week="7" aria-label="다음 주 보기"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>
+<main class="sheet"><div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
+<div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div></main>${nav()}`;
+}
+
+function loginView() {
+  let main;
+  if (!s.invite) main = '<h1>초대 링크로 들어와 주세요</h1><p class="sub">男山 Running Club 멤버만 들어올 수 있어요.<br>단톡방에서 받은 링크를 눌러주세요.</p>';
+  else if (s.done) main = `<div class="welcome"><h1>${esc(s.who.name)}님,<br>오늘도 함께 달려요!</h1><p class="sub">이제 이 휴대폰에서는 바로 열려요</p><button class="big" data-start>시작하기</button></div>`;
+  else if (s.who) main = `<div class="hello"><h1>${esc(s.who.name)}님, 반가워요</h1><button data-back>이름 바꾸기</button></div><p class="sub">공유받은 비밀번호 여섯 자리를 눌러주세요</p><div class="dots" role="img" aria-label="여섯 자리 중 ${s.pin.length}자리 입력함">${[0, 1, 2, 3, 4, 5].map((i) => `<i${i < s.pin.length ? ' class="on"' : ''}></i>`).join('')}</div><p class="msg" role="alert">${esc(s.msg)}</p><div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '지움'].map((k) => (k ? `<button data-key="${k}"${k === '지움' ? ' class="del"' : ''}${s.busy ? ' disabled' : ''}>${k}</button>` : '<span></span>')).join('')}</div>`;
+  else main = `<h1>누구신가요?</h1><p class="sub">처음 한 번만 고르면 다음부터는 바로 열려요</p>${s.names ? `<div class="names">${s.names.map((n) => `<button data-who="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : `<p class="msg" role="alert" style="margin-top:40px">${esc(s.msg || '불러오고 있어요')}</p>${s.msg ? '<button class="big" data-names>다시 불러오기</button>' : ''}`}`;
+  return `<div class="login">${loginScene}${logo}<main>${main}</main></div>`;
+}
+
+function render() {
+  const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab;
+  app.innerHTML = !s.token || s.done ? loginView() : s.tab === 'week' ? weekView() : soon(SOON[s.tab]);
+  app.dataset.tab = s.tab;
+  const now = app.querySelector('.sheet');
+  if (now && tab === s.tab) now.scrollTop = y;
+}
+
+const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요' };
+const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해주세요';
+
+async function loadNames() {
+  if (!s.invite) return render();
+  s.msg = ''; render();
+  try { s.names = (await api('names', { invite: s.invite })).members; } catch (e) { s.msg = say(e); }
+  render();
+}
+async function login() {
+  s.busy = true; s.msg = '확인하고 있어요'; render();
+  try {
+    const { token } = await api('login', { invite: s.invite, member_id: s.who.id, pin: s.pin });
+    s.token = token; store.set('token', token); s.done = true; s.msg = '';
+  } catch (e) { s.msg = say(e); }
+  s.pin = ''; s.busy = false; render();
+}
+let turn = 0;
+async function loadWeek(start) {
+  const mine = ++turn;
+  s.error = '';
+  try {
+    const w = await api('week', !preview && start ? { week: start } : {});
+    if (mine !== turn) return;
+    s.week = preview ? (await import('./preview.js')).sample(w, start) : w;
+  } catch (e) {
+    if (mine !== turn) return;
+    if (e.message === 'device') { store.set('token', null); s.token = null; s.week = null; return loadNames(); }
+    s.error = say(e);
+  }
+  render();
+}
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.tab) { s.tab = d.tab; render(); if (d.tab === 'week') loadWeek(); }
+  else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
+  else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }
+  else if (d.who) { s.who = s.names.find((n) => n.id === Number(d.who)); s.pin = ''; s.msg = ''; render(); }
+  else if ('back' in d) { s.who = null; s.pin = ''; s.msg = ''; render(); }
+  else if (d.key) {
+    if (s.busy) return;
+    s.pin = d.key === '지움' ? s.pin.slice(0, -1) : (s.pin + d.key).slice(0, 6); s.msg = '';
+    if (s.pin.length === 6) login(); else render();
+  } else if ('start' in d) { s.done = false; render(); loadWeek(); }
+  else if ('retry' in d) loadWeek(); else if ('names' in d) loadNames();
+});
+const refresh = () => { if (s.token && !s.done && s.tab === 'week' && !document.hidden) loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined); };
+document.addEventListener('visibilitychange', refresh);
+setInterval(refresh, 60000);
+
+render();
+if (s.token) loadWeek(); else loadNames();

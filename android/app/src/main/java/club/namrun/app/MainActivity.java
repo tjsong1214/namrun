@@ -79,8 +79,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "NamrunApp");
         setContentView(web);
         Updater.listener = text -> toWeb("namrunUpdate", JSONObject.quote(text));
-        String week = state == null ? week(getIntent()) : "";
-        web.loadUrl(HOME + (week.isEmpty() ? invite(getIntent()) : "#w=" + week));
+        String week = state == null ? week(getIntent()) : "", meet = state == null ? meet(getIntent()) : "";
+        web.loadUrl(HOME + (!week.isEmpty() ? "#w=" + week : !meet.isEmpty() ? "#m=" + meet : invite(getIntent())));
     }
 
     @Override
@@ -101,6 +101,12 @@ public class MainActivity extends Activity {
         return week != null && week.matches("\\d{4}-\\d{2}-\\d{2}") ? week : "";
     }
 
+    /** 새 정모 알림을 눌러 들어왔을 때 보여줄 정모 */
+    private static String meet(Intent intent) {
+        String meet = intent.getStringExtra("meet");
+        return meet != null && meet.matches("[0-9a-f-]{36}") ? meet : "";
+    }
+
     private static String invite(Intent intent) {
         Uri uri = intent.getData();
         if (uri == null || !"namrun".equals(uri.getScheme())) return "";
@@ -114,12 +120,14 @@ public class MainActivity extends Activity {
         String invite = invite(intent);
         if (!invite.isEmpty()) web.loadUrl(HOME + invite);
         else if (!week(intent).isEmpty()) toWeb("namrunReport", "'" + week(intent) + "'");
+        else if (!meet(intent).isEmpty()) toWeb("namrunMeet", "'" + meet(intent) + "'");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (Sync.canRead(this)) sync();
+        news();
         if (updating) {
             updating = false;
             if (getPackageManager().canRequestPackageInstalls()) update();
@@ -145,13 +153,7 @@ public class MainActivity extends Activity {
 
     /** 관리자 휴대폰에서만 주간 알림을 켠다. */
     private void remind(boolean on) {
-        if (!on || Sync.has(this, Reminder.PERMISSION)) {
-            Reminder.set(this, on);
-        } else if (Sync.canRead(this) && !announce && !Sync.prefs(this).getBoolean("askedNotify", false)) {
-            // 가민 연결 창과 겹치지 않게 연결이 끝난 뒤 한 번만 묻는다.
-            Sync.prefs(this).edit().putBoolean("askedNotify", true).apply();
-            requestPermissions(new String[]{Reminder.PERMISSION}, 3);
-        }
+        if (!on || Sync.has(this, Reminder.PERMISSION)) Reminder.set(this, on);
     }
 
     @Override
@@ -273,6 +275,11 @@ public class MainActivity extends Activity {
         if (Sync.canRead(this)) {
             SyncJob.schedule(this);
             if (changed) sync();
+            // 가민 연결 창과 겹치지 않게 연결이 끝난 뒤 한 번만 묻는다.
+            if (!announce && !Sync.has(this, Reminder.PERMISSION) && !Sync.prefs(this).getBoolean("askedNotify", false)) {
+                Sync.prefs(this).edit().putBoolean("askedNotify", true).apply();
+                requestPermissions(new String[]{Reminder.PERMISSION}, 3);
+            }
         } else if (!asking) {
             asking = true;
             new AlertDialog.Builder(this)
@@ -302,9 +309,19 @@ public class MainActivity extends Activity {
         } else if (code == 2) {
             sync();
         } else if (code == 3) {
-            if (Sync.has(this, Reminder.PERMISSION)) Reminder.set(this, true);
-            else tell("알림이 꺼져 있어요", "일요일 밤 알림을 받으려면 휴대폰 설정에서 '男산 러닝클럽'의 알림을 켜주세요.");
+            if (Sync.has(this, Reminder.PERMISSION)) news();
+            else tell("알림이 꺼져 있어요", "새 정모 소식을 받으려면 휴대폰 설정에서 '男산 러닝클럽'의 알림을 켜주세요.");
         }
+    }
+
+    private void news() {
+        new Thread(() -> {
+            try {
+                News.check(getApplicationContext());
+            } catch (Exception e) {
+                // 다음에 다시 묻는다.
+            }
+        }).start();
     }
 
     private void sync() {

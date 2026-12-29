@@ -13,7 +13,8 @@ const store = {
 const invited = new URLSearchParams(location.hash.slice(1)).get('i');
 if (invited) store.set('invite', invited);
 const fromAlarm = location.hash.match(/^#w=(\d{4}-\d{2}-\d{2})$/)?.[1];
-if (fromAlarm) history.replaceState(null, '', location.pathname + location.search);
+const fromNews = location.hash.match(/^#m=([0-9a-f-]{36})$/)?.[1];
+if (fromAlarm || fromNews) history.replaceState(null, '', location.pathname + location.search);
 const preview = new URLSearchParams(location.search).has('preview'); // 예시 기록으로 화면만 보기
 
 const demo = new URLSearchParams(location.search).get('demo'); // 소개 페이지용 화면. 로그인도 서버도 쓰지 않는다
@@ -264,11 +265,17 @@ lookUpdate();
 
 /** 일요일 밤 알림을 눌렀을 때 그 주의 결산을 연다. 쓰던 글이 있으면 그대로 둔다. */
 window.namrunReport = (week) => {
-  if (!s.token || s.done || (tabs.inside() && !tabs.reporting())) return;
+  if (!s.token || s.done || tabs.writing()) return;
   goTab('week'); tabs.click({ report: week });
+};
+
+/** 새 정모 알림을 눌렀을 때 그 정모 기록을 연다. 정모를 쓰거나 고치는 중이면 그대로 둔다. */
+window.namrunMeet = (id) => {
+  if (!s.token || s.done || tabs.writing()) return;
+  s.tab = 'meet'; tabs.reset(); render(); tabs.openMeet(id).catch(logout);
 };
 
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else { loadWeek(); if (fromAlarm) window.namrunReport(fromAlarm); } checkVersion(); } else loadNames();
+if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else { loadWeek(); if (fromAlarm) window.namrunReport(fromAlarm); if (fromNews) window.namrunMeet(fromNews); } checkVersion(); } else loadNames();

@@ -2,7 +2,10 @@ set -u
 say() { echo "::notice::$*"; }
 export JAVA_HOME="$JAVA_HOME_17_X64"
 printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/k.p12"; export NAMRUN_KEYSTORE="$RUNNER_TEMP/k.p12"
-sed -i "s/buildTypes {/buildTypes { debug { signingConfig signingConfigs.release }/; s/versionCode(.*/versionCode 1/" android/app/build.gradle
+sed -i "s/buildTypes {/buildTypes {\n debug { signingConfig signingConfigs.release }\n/; s/versionCode(.*/versionCode 1/" android/app/build.gradle
+sed -i 's#https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/#http://10.0.2.2:8099/#' android/app/src/main/java/club/namrun/app/Sync.java
+sed -i 's/usesCleartextTraffic="false"/usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+node test/server.mjs > /tmp/srv.log 2>&1 &
 curl -fsSL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip; unzip -q /tmp/g.zip -d /tmp
 (cd android && /tmp/gradle-8.11.1/bin/gradle --no-daemon :app:assembleDebug > /tmp/b.log 2>&1) || { grep -E 'error:|went wrong|> ' /tmp/b.log | head -9 | sed 's/^/::error::/'; exit 1; }
 say "제작 성공"
@@ -23,6 +26,11 @@ say "앱 버전 $(js 'NamrunApp.version()')"
 js "window.T=[];window.namrunLatest=n=>T.push(n);window.namrunUpdate=t=>T.push(t);NamrunApp.checkUpdate();NamrunApp.setReminder(true);1"; sleep 6
 say "새 버전 확인 $(js 'JSON.stringify(T)')"; say "켰을 때 알림: $(notes)"
 say "예약: $(adb shell dumpsys alarm | grep -A4 "$P/.Reminder\|tag=.*$P" | tr -s ' ' | tr '\n' ' ' | cut -c1-400)"
+T64=$(printf 'a%.0s' $(seq 64)); js "NamrunApp.setToken('$T64');1" > /dev/null; sleep 6
+say "작업 예약: $(adb shell dumpsys jobscheduler | grep -A12 "JOB.*$P/.SyncJob" | grep -E 'PERIODIC|JOB' | tr -s ' ' | tr '\n' ' ' | cut -c1-250)"
+adb shell input keyevent HOME; sleep 2; adb shell cmd jobscheduler run -f $P 1; sleep 6; adb shell cmd jobscheduler run -f $P 1; sleep 6
+say "정모 알림: $(notes)"; say "서버가 받은 요청: $(tr '\n' '|' < /tmp/srv.log | cut -c1-600)"
+adb shell cmd statusbar expand-notifications; sleep 3; tap '새 정모가 기록됐어요!'; sleep 6; say "정모 알림을 누른 뒤 $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -s ' ') / $(js 'typeof window.namrunMeet')"
 adb shell cmd notification cancel_all > /dev/null 2>&1
 adb shell settings put global auto_time 0; adb shell date -u 010313592027.40; sleep 40
 say "일요일 23시 알림 ($(adb shell date -u)): $(notes)"

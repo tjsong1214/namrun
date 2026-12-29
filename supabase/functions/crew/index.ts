@@ -49,7 +49,7 @@ async function calendar() {
   const first = monday(parse(s.start_on)), today = Math.floor((Date.now() + KST) / DAY) * DAY;
   return { first: iso(first), today: iso(today), current: iso(Math.max(first, monday(today))) };
 }
-const people = async () => ok(await db.from("members").select("id, name, recovery_from, recovery_to").order("sort_order"));
+const people = async () => ok(await db.from("members").select("id, name, recovery_from, recovery_to, is_treasurer").order("sort_order"));
 
 /** 주차와 같은 규칙: 목요일이 속한 해가 그 주의 해. 한 해는 1월 4일이 있는 주부터 시작한다. */
 const yearOf = (week: string) => new Date(parse(week) + 3 * DAY).getUTCFullYear();
@@ -159,7 +159,101 @@ async function meet_photo(b: Body) {
   return { saved: true };
 }
 
-const ACTIONS: Record<string, (b: Body, u: User) => Promise<unknown>> = { total, fund, fund_add, meets, ran, meet_save, meet_photo };
+/** 한 주의 요일별 거리와 정모 */
+async function weekData(start: number) {
+  const [members, runs, meets, settled] = await Promise.all([
+    people(),
+    db.from("runs").select("member_id, started_at, distance_m, source").is("deleted_at", null)
+      .gte("started_at", new Date(start - KST).toISOString()).lt("started_at", new Date(start + 7 * DAY - KST).toISOString()).then(ok),
+    db.from("meets").select("id, met_on, reward, meet_attendance(member_id)").gte("met_on", iso(start)).lt("met_on", iso(start + 7 * DAY)).order("met_on").then(ok),
+    db.from("settlements").select("status, settlement_items(member_id, distance_m, run_reward, meet_reward, late_meet_reward, total), settlement_meets(meet_id, member_id)").eq("week_start", iso(start)).maybeSingle(),
+  ]);
+  if (settled.error) throw new Fail(500, "server");
+  const done = settled.data?.status === "confirmed" ? settled.data : null;
+  const rows = members.map((m) => {
+    const mine = runs.filter((r) => r.member_id === m.id), days = [0, 0, 0, 0, 0, 0, 0];
+    for (const r of mine) days[Math.floor((Date.parse(r.started_at) + KST - start) / DAY)] += r.distance_m;
+    return {
+      id: m.id, name: m.name, days, sample: mine.some((r) => r.source === "sample"),
+      recovering: !!m.recovery_from && m.recovery_from <= iso(start + 6 * DAY) && (!m.recovery_to || m.recovery_to >= iso(start)),
+    };
+  });
+  return { members, rows, meets, done };
+}
+const pickWeek = (v: unknown, cal: { first: string; current: string }, fallback: string) => {
+  const start = v === undefined ? fallback : iso(monday(parse(date(v))));
+  if (start < cal.first || start > cal.current) throw new Fail(400, "input");
+  return parse(start);
+};
+const lastEnded = (cal: { first: string; current: string }) => { const w = iso(parse(cal.current) - 7 * DAY); return w >= cal.first ? w : cal.current; };
+
+/** 주별 결산. 확정한 주는 확정할 때의 금액을 그대로 보여준다. */
+async function report(b: Body, user: User) {
+  const cal = await calendar(), start = pickWeek(b.week, cal, lastEnded(cal)), week = iso(start);
+  const [w, plan, ledger] = await Promise.all([
+    weekData(start), db.rpc("settlement_preview", { p_week: week }).then(ok),
+    db.from("ledger").select("amount, week_start").order("entry_on").order("id").then(ok),
+  ]);
+  const ended = Date.now() + KST >= start + 6 * DAY + 23 * 3600000;
+  // deno-lint-ignore no-explicit-any
+  const items = new Map((w.done ? w.done.settlement_items : plan as any[]).map((x) => [x.member_id, x]));
+  const paid = new Set((w.done?.settlement_meets ?? []).map((x) => `${x.meet_id} ${x.member_id}`));
+  const cols = w.done ? w.meets.filter((m) => m.meet_attendance.some((a) => paid.has(`${m.id} ${a.member_id}`))) : w.meets;
+  const rows = w.rows.map((r) => {
+    const i = items.get(r.id) ?? { distance_m: 0, run_reward: 0, meet_reward: 0, late_meet_reward: 0 };
+    return {
+      id: r.id, name: r.name, recovering: r.recovering, total: i.distance_m, run: i.run_reward, late: i.late_meet_reward, reward: i.run_reward + i.meet_reward + i.late_meet_reward,
+      met: cols.filter((m) => w.done ? paid.has(`${m.id} ${r.id}`) : m.meet_attendance.some((a) => a.member_id === r.id)).map((m) => m.id),
+    };
+  });
+  const sum = rows.reduce((a, r) => a + r.reward, 0);
+  let balance = 0;
+  for (const e of ledger) { balance += e.amount; if (w.done && e.week_start === week) break; }
+  const from = Math.max(yearStart(yearOf(week)), parse(cal.first));
+  let totals = null;
+  if (ended) {
+    const [t, n] = await Promise.all([
+      db.rpc("member_totals_between", { p_today: iso(start + 7 * DAY), p_from: iso(from), p_to: iso(start + 7 * DAY) }).then(ok),
+      db.from("meets").select("id", { count: "exact", head: true }).gte("met_on", iso(from)).lt("met_on", iso(start + 7 * DAY)),
+    ]);
+    if (n.error) throw new Fail(500, "server");
+    // deno-lint-ignore no-explicit-any
+    const by = new Map((t as any[]).map((x) => [x.member_id, x]));
+    totals = { year: yearOf(week), from: iso(from), weeks: (start - from) / (7 * DAY) + 1, meets: n.count ?? 0, rows: w.rows.map((r) => ({ id: r.id, name: r.name, total: by.get(r.id).distance_m, weeks: by.get(r.id).weeks, meets: by.get(r.id).meets, reward: by.get(r.id).reward })) };
+  }
+  return {
+    first: cal.first, current: cal.current, start: week, state: w.done ? "confirmed" : ended ? "planned" : "running", admin: user.is_admin,
+    treasurer: w.members.find((m) => m.is_treasurer)?.name ?? null, sample: w.rows.some((r) => r.sample), meets: cols.map((m) => ({ id: m.id, met_on: m.met_on, reward: m.reward })),
+    rows, sum, balance: w.done ? balance : balance - sum, totals,
+  };
+}
+async function settle(b: Body, user: User) {
+  if (!user.is_admin) throw new Fail(403, "admin");
+  const cal = await calendar(), week = iso(pickWeek(b.week, cal, cal.current));
+  const r = b.undo === true ? await db.rpc("reopen_week", { p_week: week }) : await db.rpc("confirm_week", { p_week: week, p_by: user.id });
+  if (r.error) {
+    if (r.error.code === "P0001") throw new Fail(409, r.error.message === "early" ? "early" : "changed");
+    console.error(r.error); throw new Fail(500, "server");
+  }
+  return await report({ week }, user);
+}
+
+/** 초대받은 사람에게 소개 페이지에서 보여줄 화면. 정식 시작 전 시험 기간에만 열린다. */
+async function intro(b: Body) {
+  const s = ok(await db.from("settings").select("start_on, invite_hash").single());
+  if (typeof b.invite !== "string" || !s.invite_hash || (await hash(b.invite)) !== s.invite_hash) throw new Fail(403, "invite");
+  if (s.start_on >= "2027-01-04") throw new Fail(403, "closed");
+  const guest = { id: 0, is_admin: false }, view = String(b.view);
+  if (view === "total") return await total({}, guest);
+  if (view === "fund") return await fund({}, guest);
+  if (view === "meets") return await meets({}, guest);
+  if (view === "report") return await report({}, guest);
+  if (view !== "week") throw new Fail(400, "input");
+  const cal = await calendar(), start = pickWeek(undefined, cal, lastEnded(cal)), w = await weekData(start);
+  return { me: { id: 0 }, first: cal.first, current: cal.current, today: cal.today, start: iso(start), confirmed: !!w.done, samples: true, rows: w.rows.map((r) => ({ ...r, reward: w.done?.settlement_items.find((i) => i.member_id === r.id)?.total ?? 0 })) };
+}
+
+const ACTIONS: Record<string, (b: Body, u: User) => Promise<unknown>> = { total, fund, fund_add, meets, ran, meet_save, meet_photo, report, settle };
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const headers: Record<string, string> = {
@@ -170,9 +264,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   try {
     if (req.method !== "POST") throw new Fail(405, "method");
-    const user = await me(req);
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") throw new Fail(400, "input");
+    if (body.action === "intro") return new Response(JSON.stringify(await intro(body)), { headers });
+    const user = await me(req);
     if (!Object.hasOwn(ACTIONS, String(body.action))) throw new Fail(404, "action");
     return new Response(JSON.stringify(await ACTIONS[String(body.action)](body, user)), { headers });
   } catch (e) {

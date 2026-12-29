@@ -34,7 +34,7 @@ const syncGarmin = () => new Promise((resolve) => {
 });
 
 async function api(action, data = {}, fn = 'api') {
-  if (demo) return (await import('./demo.js')).demoApi(action, data);
+  if (demo) return (await import('./demo.js')).demoApi(action, data, s.invite);
   let r;
   try {
     r = await fetch(API + fn, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -74,8 +74,8 @@ function weekView() {
   const b = board(w.rows), flip = b.goal > 0.88;
   return `${scene}<header class="head">${logo}<h1>${weekLabel(w.start)}</h1><p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
 <div class="arrows"><button data-week="-7" aria-label="지난주 보기"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-week="7" aria-label="다음 주 보기"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>
-<main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
-<div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div></main>${nav()}`;
+<main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
+<div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}</main>${nav()}`;
 }
 
 function loginView() {
@@ -88,14 +88,14 @@ function loginView() {
 }
 
 function render() {
-  const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab;
-  app.innerHTML = !s.token || s.done ? loginView() : s.tab === 'week' ? weekView() : tabs.has(s.tab) ? tabs.view(s.tab) : soon(SOON[s.tab]);
-  app.dataset.tab = s.tab;
+  const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab, here = s.tab + (tabs.reporting() ? ' report' : '');
+  app.innerHTML = !s.token || s.done ? loginView() : tabs.reporting() ? tabs.reportView() : s.tab === 'week' ? weekView() : tabs.has(s.tab) ? tabs.view(s.tab) : soon(SOON[s.tab]);
+  app.dataset.tab = here;
   const now = app.querySelector('.sheet');
-  if (now && tab === s.tab) now.scrollTop = y;
+  if (now && tab === here) now.scrollTop = y;
 }
 
-const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
+const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', early: '일요일 밤 11시부터 확정할 수 있어요', changed: '이미 바뀐 결산이에요. 다시 열어주세요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
 const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해주세요';
 
 async function loadNames() {
@@ -154,7 +154,7 @@ app.addEventListener('click', (e) => {
 });
 app.addEventListener('input', (e) => tabs.input(e.target));
 app.addEventListener('change', (e) => { if (e.target.dataset.file) tabs.file(e.target); });
-const refresh = () => (s.token && !s.done && s.tab === 'week' && !document.hidden ? loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined) : undefined);
+const refresh = () => (s.token && !s.done && s.tab === 'week' && !tabs.inside() && !document.hidden ? loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined) : undefined);
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
 setInterval(() => { if (!document.hidden && !synced) syncGarmin(); }, 120000); // 켜 두기만 해도 새 달리기가 들어오게
@@ -178,7 +178,7 @@ async function pullRefresh() {
 }
 app.addEventListener('touchstart', (e) => {
   const sheet = app.querySelector('.sheet');
-  drag = e.touches.length === 1 && !pulling && s.tab === 'week' && s.week && s.token && !s.done && sheet.scrollTop <= 0 ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 } : null;
+  drag = e.touches.length === 1 && !pulling && s.tab === 'week' && s.week && s.token && !s.done && !tabs.inside() && sheet.scrollTop <= 0 ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 } : null;
 }, { passive: true });
 app.addEventListener('touchmove', (e) => {
   if (!drag) return;
@@ -241,4 +241,4 @@ setInterval(checkVersion, 60000);
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = 9; render(); } }); else loadWeek(); checkVersion(); } else loadNames();
+if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else loadWeek(); checkVersion(); } else loadNames();

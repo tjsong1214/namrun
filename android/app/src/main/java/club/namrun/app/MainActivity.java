@@ -3,6 +3,7 @@ package club.namrun.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -18,8 +19,14 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
 
 /** 앱 화면(웹)을 띄우고, 로그인한 뒤 가민 기록을 보낸다. */
 public class MainActivity extends Activity {
@@ -104,6 +111,38 @@ public class MainActivity extends Activity {
             boolean changed = !next.equals(Sync.token(MainActivity.this));
             Sync.prefs(MainActivity.this).edit().putString("token", next).apply();
             if (!next.isEmpty()) runOnUiThread(() -> ready(changed));
+        }
+
+        /** 결과 카드를 카카오톡 등으로 보내는 창을 연다. */
+        @JavascriptInterface
+        public boolean shareImages(String json) {
+            ArrayList<Uri> uris = new ArrayList<>();
+            try {
+                JSONArray images = new JSONArray(json);
+                File folder = ShareFiles.folder(MainActivity.this);
+                if (!folder.isDirectory() && !folder.mkdirs()) return false;
+                File[] old = folder.listFiles();
+                long now = System.currentTimeMillis();
+                // 받는 앱이 아직 읽고 있을 수 있어 한 시간 지난 것만 지운다.
+                if (old != null) for (File f : old) if (now - f.lastModified() > 3600000L) f.delete();
+                for (int i = 0; i < images.length() && i < 5; i++) {
+                    String name = "namrun-" + now + "-" + i + ".jpg";
+                    try (OutputStream out = new FileOutputStream(new File(folder, name))) {
+                        out.write(Base64.decode(images.getString(i), Base64.DEFAULT));
+                    }
+                    uris.add(ShareFiles.uri(name));
+                }
+            } catch (JSONException | IOException | IllegalArgumentException e) {
+                return false;
+            }
+            if (uris.isEmpty()) return false;
+            ClipData clip = ClipData.newUri(getContentResolver(), "namrun", uris.get(0));
+            for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
+            Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg")
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(clip);
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, "결과 카드 보내기")));
+            return true;
         }
 
         /** 정모 사진을 갤러리의 '男산 러닝클럽' 앨범에 저장한다. */

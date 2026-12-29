@@ -155,3 +155,13 @@ nav [aria-current] .home { background: #FFD0B5; }
 .in-right > * { animation: inr .2s ease-out; } .in-left > * { animation: inl .2s ease-out; }
 @keyframes inr { from { transform: translateX(-28px); opacity: 0; } } @keyframes inl { from { transform: translateX(28px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .in-right > *, .in-left > * { animation: none; } }
+.rp { margin-top: 14px; } .slim { display: block; width: 100%; height: 44px; margin-top: 10px; border: 0; border-radius: 12px; background: #EDF3EF; font-size: 16px; }
+button.le { width: 100%; padding: 6px 0; border-width: 0 0 1px; background: none; text-align: left; }
+.wide2 { display: block; width: 100%; height: 52px; margin-top: 10px; border: 0; border-radius: 14px; font-size: 17px; } .plain { background: none; color: var(--soft); font-size: 15px; }
+.bar2 { align-items: center; } .tag.ex { background: #FFF0E7; color: var(--rust); font-size: 14px; line-height: 24px; padding: 0 10px; }
+.state { margin: 2px 0 14px; padding: 9px 14px; border-radius: 12px; background: #EDF3EF; font-size: 15px; line-height: 21px; } .state.confirmed { background: #D9EFE5; } .state.planned { background: #FFF0E7; }
+.rt { display: grid; grid-template-columns: 16px 56px 60px repeat(var(--n), minmax(0, 1fr)) 52px; column-gap: 4px; align-items: center; } .rt.th { margin-top: 16px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-size: 12px; line-height: 15px; } .rt em { font-style: normal; color: var(--rust); } .rt .none, .rt .none em { color: #7E978D; }
+.rt.td { min-height: 46px; border-bottom: 1px solid #E3EDE8; font-size: 16px; white-space: nowrap; } .rt .n { font-size: 17px; } .rt small { font-size: 12px; } .rt i { font-style: normal; color: #9DB5AA; } .rt .c svg { display: block; margin: 0 auto; max-width: 30px; } .zero { color: #5F7A6F; } .late { display: block; line-height: 13px; color: var(--soft); direction: rtl; }
+.rt .nm { display: flex; align-items: center; gap: 4px; } .rsum { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-top: 14px; font-size: 16px; line-height: 22px; }
+.ask { margin-top: 14px; padding: 16px; border-radius: 16px; background: #FFF0E7; } .ask p { margin: 0; font-size: 16px; line-height: 23px; } .ask .gray { background: #fff; }
+.rt.th { align-items: end; white-space: nowrap; } .rt.th .none { font-size: 11px; }

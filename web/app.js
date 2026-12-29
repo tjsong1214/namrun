@@ -47,9 +47,9 @@ const chevron = (d) => `<svg aria-hidden="true" width="22" height="22" viewBox="
 const hospital = '<svg role="img" aria-label="부상 회복 중" width="19" height="18" viewBox="0 0 19 18"><path d="M1 17V7.500A1.500 1.500 0 0 1 2.500 6H4V2.500A1.500 1.500 0 0 1 5.500 1h8A1.500 1.500 0 0 1 15 2.500V6h1.500A1.500 1.500 0 0 1 18 7.500V17Z" fill="#fff" stroke="#143F33" stroke-width="1.800" stroke-linejoin="round"/><path d="M9.500 3.800v5.400M6.800 6.500h5.400" stroke="#FF7A45" stroke-width="2.200" stroke-linecap="round"/><path d="M8 17v-4h3v4" fill="#143F33"/></svg>';
 const TABS = [
   ['total', '누적', icon('<path d="M4 20h16M6 20v-6h3v6M11 20V9h3v11M16 20V4h3v16"/>')],
-  ['fund', '회비', icon('<path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.500H5.500A1.500 1.500 0 0 1 4 18zM4 7.500L15.500 4v3.500M16 13.500h.01"/>')],
-  ['week', '이번 주', `<span class="home">${head}</span>`],
   ['meet', '정모', icon('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.600 3.500 5.500"/>')],
+  ['week', '이번 주', `<span class="home">${head}</span>`],
+  ['fund', '회비', icon('<path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.500H5.500A1.500 1.500 0 0 1 4 18zM4 7.500L15.500 4v3.500M16 13.500h.01"/>')],
   ['race', '대회', icon('<circle cx="12" cy="15" r="5.500"/><path d="M8.500 10.500L5 3h4.500L12 8.500 14.500 3H19l-3.500 7.500"/>')],
 ];
 const nav = () => `<nav aria-label="메뉴">${TABS.map(([id, t, i]) => `<button data-tab="${id}"${s.tab === id ? ' aria-current="page"' : ''}>${i}${t}</button>`).join('')}</nav>`;

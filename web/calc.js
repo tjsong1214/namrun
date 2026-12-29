@@ -41,3 +41,9 @@ export function board(rows) {
     list: list.map((r) => ({ ...r, rank: r.resting || !top ? null : 1 + list.filter((o) => o.total > r.total).length, done: r.total >= GOAL, width: r.total / full })),
   };
 }
+
+/** 누적 순위. 규칙은 이번 주와 같다(공동 순위, 기록이 없는 회복 중 멤버는 순위 없음). */
+export function rankAll(rows) {
+  const list = rows.map((r) => ({ ...r, resting: !!r.recovering && !r.total })).sort((a, b) => a.resting - b.resting || b.total - a.total);
+  return list.map((r) => ({ ...r, rank: r.resting || !list[0].total ? null : 1 + list.filter((o) => o.total > r.total).length }));
+}

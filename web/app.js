@@ -1,7 +1,8 @@
 import { logo, scene, loginScene, head, running, cap } from './art.js';
+import { makeTabs } from './tabs.js';
 import { GOAL, add, board, km, weekLabel, weekRange, weekStatus, won } from './calc.js';
 
-const API = 'https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/api';
+const API = 'https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/';
 const app = document.getElementById('app');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const store = {
@@ -31,10 +32,10 @@ const syncGarmin = () => new Promise((resolve) => {
   window.NamrunApp.setToken(''); tellApp();
 });
 
-async function api(action, data = {}) {
+async function api(action, data = {}, fn = 'api') {
   let r;
   try {
-    r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });
+    r = await fetch(API + fn, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });
   } catch { throw new Error('offline'); }
   const body = await r.json().catch(() => ({ error: 'server' }));
   if (!r.ok) throw new Error(body.error || 'server');
@@ -54,9 +55,6 @@ const TABS = [
 const nav = () => `<nav aria-label="메뉴">${TABS.map(([id, t, i]) => `<button data-tab="${id}"${s.tab === id ? ' aria-current="page"' : ''}>${i}${t}</button>`).join('')}</nav>`;
 
 const SOON = {
-  total: ['누적 기록', '1월 4일부터 쌓여요', '누적 화면을 만들고 있어요', '올해 달린 거리와 받은 보상을\n여기에 담을게요'],
-  fund: ['회비', '함께 쓰는 돈', '회비 화면을 만들고 있어요', '잔액과 입출금 내역을\n여기에 담을게요'],
-  meet: ['정모', '토요일과 일요일', '정모 화면을 만들고 있어요', '함께 달린 날의 사진과 기록을\n여기에 담을게요'],
   race: ['대회', '함께 나갈 첫 대회는?', '대회 화면은 준비 중이에요', '첫 대회가 정해지면\n일정과 기록을 여기에 담을게요'],
 };
 const soon = ([title, sub, h, p]) => `${scene}<header class="head">${logo}<h1 class="tab">${title}</h1><p>${sub}</p></header><main class="sheet soon">${running}<h2>${h}</h2><p>${p}</p></main>${nav()}`;
@@ -89,13 +87,13 @@ function loginView() {
 
 function render() {
   const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab;
-  app.innerHTML = !s.token || s.done ? loginView() : s.tab === 'week' ? weekView() : soon(SOON[s.tab]);
+  app.innerHTML = !s.token || s.done ? loginView() : s.tab === 'week' ? weekView() : tabs.has(s.tab) ? tabs.view(s.tab) : soon(SOON[s.tab]);
   app.dataset.tab = s.tab;
   const now = app.querySelector('.sheet');
   if (now && tab === s.tab) now.scrollTop = y;
 }
 
-const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요' };
+const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
 const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해주세요';
 
 async function loadNames() {
@@ -112,6 +110,9 @@ async function login() {
   } catch (e) { s.msg = say(e); }
   s.pin = ''; s.busy = false; render();
 }
+const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $: (q) => app.querySelector(q) });
+const logout = () => { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
+const loadTab = (t) => (t === 'week' ? loadWeek() : tabs.has(t) ? tabs.load(t).catch(logout) : undefined);
 let turn = 0;
 async function loadWeek(start) {
   const mine = ++turn;
@@ -122,7 +123,7 @@ async function loadWeek(start) {
     s.week = preview ? (await import('./preview.js')).sample(w, start) : w;
   } catch (e) {
     if (mine !== turn) return;
-    if (e.message === 'device') { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); }
+    if (e.message === 'device') return logout();
     s.error = say(e);
   }
   render();
@@ -131,7 +132,7 @@ async function loadWeek(start) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
-  if (d.tab) { s.tab = d.tab; render(); if (d.tab === 'week') loadWeek(); }
+  if (d.tab) { s.tab = d.tab; tabs.reset(); render(); loadTab(d.tab); }
   else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
   else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }
   else if (d.who) { s.who = s.names.find((n) => n.id === Number(d.who)); s.pin = ''; s.msg = ''; render(); }
@@ -146,8 +147,10 @@ app.addEventListener('click', (e) => {
     const code = app.querySelector('#invite').value.trim().match(/#i=([\w-]{8,64})$/);
     if (!code) { app.querySelector('.msg').textContent = '받은 링크 전체를 붙여 넣어주세요'; return; }
     s.invite = code[1]; store.set('invite', s.invite); loadNames();
-  }
+  } else tabs.click(d);
 });
+app.addEventListener('input', (e) => tabs.input(e.target));
+app.addEventListener('change', (e) => { if (e.target.dataset.file) tabs.file(e.target); });
 const refresh = () => (s.token && !s.done && s.tab === 'week' && !document.hidden ? loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined) : undefined);
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);

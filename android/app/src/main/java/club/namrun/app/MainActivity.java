@@ -2,14 +2,24 @@ package club.namrun.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.IOException;
+import java.io.OutputStream;
 
 /** 앱 화면(웹)을 띄우고, 로그인한 뒤 가민 기록을 보낸다. */
 public class MainActivity extends Activity {
@@ -17,6 +27,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean asking;
     private boolean announce;
+    private ValueCallback<Uri[]> picking;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -35,6 +46,21 @@ public class MainActivity extends Activity {
                 if (request.getUrl().toString().startsWith(HOME)) return false;
                 if ("https".equals(request.getUrl().getScheme())) {
                     startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                }
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = callback;
+                try {
+                    // 고른 사진만 받는다. 사진첩 전체를 보는 권한은 요청하지 않는다.
+                    startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), 10);
+                } catch (ActivityNotFoundException e) {
+                    picking = null;
+                    return false;
                 }
                 return true;
             }
@@ -79,6 +105,39 @@ public class MainActivity extends Activity {
             Sync.prefs(MainActivity.this).edit().putString("token", next).apply();
             if (!next.isEmpty()) runOnUiThread(() -> ready(changed));
         }
+
+        /** 정모 사진을 갤러리의 '男산 러너스' 앨범에 저장한다. */
+        @JavascriptInterface
+        public boolean savePhoto(String base64, String name) {
+            if (base64 == null || name == null || !name.matches("[A-Za-z0-9._-]{1,80}")) return false;
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + getString(R.string.app_name));
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) return false;
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new IOException("open");
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+            } catch (IOException | IllegalArgumentException e) {
+                getContentResolver().delete(uri, null, null);
+                return false;
+            }
+            values.clear();
+            values.put(MediaStore.Images.Media.IS_PENDING, 0);
+            getContentResolver().update(uri, values, null, null);
+            return true;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 10 || picking == null) return;
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        picking.onReceiveValue(uri == null ? null : new Uri[]{uri});
+        picking = null;
     }
 
     private void ready(boolean changed) {

@@ -72,7 +72,7 @@ function weekView() {
   const b = board(w.rows), flip = b.goal > 0.88;
   return `${scene}<header class="head">${logo}<h1>${weekLabel(w.start)}</h1><p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
 <div class="arrows"><button data-week="-7" aria-label="지난주 보기"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-week="7" aria-label="다음 주 보기"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>
-<main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이 섞여 있어요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
+<main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>
 <div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div></main>${nav()}`;
 }
 

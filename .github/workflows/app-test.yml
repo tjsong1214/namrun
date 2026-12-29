@@ -1,0 +1,16 @@
+name: 가상 휴대폰 시험
+on: { push: { branches: ['claude/app-test'] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KEYSTORE_BASE64: ${{ secrets.NAMRUN_KEYSTORE_BASE64 }}
+      NAMRUN_KEY_PASSWORD: ${{ secrets.NAMRUN_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash test/run.sh
+        env: { GITHUB_RUN_NUMBER: '1' }

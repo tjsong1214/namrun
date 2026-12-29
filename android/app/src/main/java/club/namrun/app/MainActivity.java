@@ -194,8 +194,8 @@ public class MainActivity extends Activity {
             asking = true;
             new AlertDialog.Builder(this)
                     .setTitle("가민 기록 연결하기")
-                    .setMessage("다음 화면에서 운동과 거리를 허용해 주세요.\n\n가민에 기록된 달리기의 날짜, 시간, 거리만 "
-                            + "크루 앱으로 보냅니다. 위치와 심박은 보내지 않습니다.")
+                    .setMessage("다음 화면에서 운동과 거리를 허용해 주세요.\n\n가민에 기록된 달리기, 트레드밀, 하이킹의 날짜, 시간, 거리만 "
+                            + "크루 앱으로 보냅니다. 위치나 심박, 그 밖의 정보는 보내지 않습니다.")
                     .setPositiveButton("연결하기", (d, w) -> requestPermissions(Sync.READ, 1))
                     .setNegativeButton("나중에", null)
                     .show();
@@ -231,8 +231,8 @@ public class MainActivity extends Activity {
                     web.evaluateJavascript("window.namrunRefresh && window.namrunRefresh()", null);
                     if (show && announce) {
                         announce = false;
-                        tell("가민과 연결됐어요", "최근 한 달 동안의 달리기 " + count + "개를 확인했어요.\n"
-                                + "1월 4일에 시작한 달리기부터 순위에 들어가요.\n\n자동으로 보내기: "
+                        tell("가민과 연결됐어요", "최근 한 달 동안의 달리기와 하이킹 " + count + "개를 확인했어요.\n"
+                                + "1월 4일에 시작한 운동부터 순위에 들어가요.\n\n자동으로 보내기: "
                                 + (Sync.has(this, Sync.BACKGROUND) ? "켜짐" : "꺼짐 (앱을 열 때 보내요)"));
                     }
                 });

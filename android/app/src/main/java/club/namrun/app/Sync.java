@@ -33,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
-/** 헬스 커넥트에서 가민이 넣은 달리기만 읽어 서버로 보낸다. */
+/** 헬스 커넥트에서 가민이 넣은 달리기, 트레드밀, 하이킹만 읽어 서버로 보낸다. */
 final class Sync {
     static final String[] READ = {"android.permission.health.READ_EXERCISE", "android.permission.health.READ_DISTANCE"};
     static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
@@ -73,7 +73,8 @@ final class Sync {
         for (ExerciseSessionRecord r : sessions(manager, from, to)) {
             int type = r.getExerciseType();
             if (type != ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING
-                    && type != ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL) continue;
+                    && type != ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL
+                    && type != ExerciseSessionType.EXERCISE_SESSION_TYPE_HIKING) continue;
             if (r.getStartTime().isBefore(from) || !r.getEndTime().isAfter(r.getStartTime())) continue;
             long meters = Math.round(distance(manager, r));
             if (meters <= 0) continue;

@@ -15,6 +15,9 @@ const preview = new URLSearchParams(location.search).has('preview'); // 예시 �
 
 const s = { token: store.get('token'), invite: invited || store.get('invite'), tab: 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '' };
 
+/** 안드로이드 앱 안에서 열렸으면 기록을 보낼 수 있게 로그인 상태를 알린다. */
+const tellApp = () => window.NamrunApp?.setToken(s.token || '');
+
 async function api(action, data = {}) {
   let r;
   try {
@@ -91,7 +94,7 @@ async function login() {
   s.busy = true; s.msg = '확인하고 있어요'; render();
   try {
     const { token } = await api('login', { invite: s.invite, member_id: s.who.id, pin: s.pin });
-    s.token = token; store.set('token', token); s.done = true; s.msg = '';
+    s.token = token; store.set('token', token); tellApp(); s.done = true; s.msg = '';
   } catch (e) { s.msg = say(e); }
   s.pin = ''; s.busy = false; render();
 }
@@ -105,7 +108,7 @@ async function loadWeek(start) {
     s.week = preview ? (await import('./preview.js')).sample(w, start) : w;
   } catch (e) {
     if (mine !== turn) return;
-    if (e.message === 'device') { store.set('token', null); s.token = null; s.week = null; return loadNames(); }
+    if (e.message === 'device') { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); }
     s.error = say(e);
   }
   render();
@@ -132,5 +135,7 @@ setInterval(refresh, 60000);
 // 앱이 열린 채로 초대 링크를 다시 누른 경우
 window.addEventListener('hashchange', () => { if (!s.token) location.reload(); });
 
+window.namrunRefresh = refresh;
+
 render();
-if (s.token) loadWeek(); else loadNames();
+if (s.token) { tellApp(); loadWeek(); } else loadNames();

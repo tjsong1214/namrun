@@ -1,0 +1,41 @@
+name: 안드로이드 앱 제작
+on:
+  push:
+    branches: [main, 'claude/android']
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KEYSTORE_BASE64: ${{ secrets.NAMRUN_KEYSTORE_BASE64 }}
+      NAMRUN_KEY_PASSWORD: ${{ secrets.NAMRUN_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 앱 만들기
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          TASK=assembleDebug; OUT=debug/app-debug.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/namrun.p12"
+            export NAMRUN_KEYSTORE="$RUNNER_TEMP/namrun.p12"
+            TASK=assembleRelease; OUT=release/app-release.apk
+            echo "::notice::정식 서명으로 제작"
+          else
+            echo "::notice::서명 키가 없어 확인용으로만 제작"
+          fi
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          if ! /tmp/gradle-8.11.1/bin/gradle --no-daemon ":app:$TASK" > /tmp/build.log 2>&1; then
+            tail -80 /tmp/build.log
+            grep -E 'error:|What went wrong|> |FAILURE' /tmp/build.log | head -9 | sed 's/^/::error::/'
+            exit 1
+          fi
+          cp "app/build/outputs/apk/$OUT" /tmp/namrun.apk
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_BASE64 != ''
+        with: { name: namrun-app, path: /tmp/namrun.apk, if-no-files-found: error, retention-days: 30 }

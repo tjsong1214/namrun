@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+def keyFile = System.getenv('NAMRUN_KEYSTORE')
+
+android {
+    namespace 'club.namrun.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'club.namrun.app'
+        minSdk 34
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.0.${versionCode}"
+    }
+    signingConfigs {
+        // 서명 키는 GitHub Secrets에만 있다.
+        if (keyFile) release {
+            storeFile file(keyFile)
+            storePassword System.getenv('NAMRUN_KEY_PASSWORD')
+            keyAlias 'namrun'
+            keyPassword System.getenv('NAMRUN_KEY_PASSWORD')
+        }
+    }
+    buildTypes { release { if (keyFile) signingConfig signingConfigs.release } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

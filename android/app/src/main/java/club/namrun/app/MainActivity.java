@@ -1,0 +1,147 @@
+package club.namrun.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/** 앱 화면(웹)을 띄우고, 로그인한 뒤 가민 기록을 보낸다. */
+public class MainActivity extends Activity {
+    private static final String HOME = "https://tjsong1214.github.io/namrun/";
+    private WebView web;
+    private boolean asking;
+    private boolean announce;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.sky));
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.getUrl().toString().startsWith(HOME)) return false;
+                if ("https".equals(request.getUrl().getScheme())) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                }
+                return true;
+            }
+        });
+        // 이 화면에는 우리 주소만 열리므로 다른 사이트는 이 기능을 부를 수 없다.
+        web.addJavascriptInterface(new Bridge(), "NamrunApp");
+        setContentView(web);
+        web.loadUrl(HOME + invite(getIntent()));
+    }
+
+    private static String invite(Intent intent) {
+        Uri uri = intent.getData();
+        if (uri == null || !"namrun".equals(uri.getScheme())) return "";
+        String code = uri.getQueryParameter("i");
+        return code != null && code.matches("[A-Za-z0-9_-]{8,64}") ? "#i=" + code : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String invite = invite(intent);
+        if (!invite.isEmpty()) web.loadUrl(HOME + invite);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Sync.canRead(this)) sync();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void setToken(String token) {
+            String next = token != null && token.matches("[0-9a-f]{64}") ? token : "";
+            boolean changed = !next.equals(Sync.token(MainActivity.this));
+            Sync.prefs(MainActivity.this).edit().putString("token", next).apply();
+            if (!next.isEmpty()) runOnUiThread(() -> ready(changed));
+        }
+    }
+
+    private void ready(boolean changed) {
+        if (Sync.canRead(this)) {
+            SyncJob.schedule(this);
+            if (changed) sync();
+        } else if (!asking) {
+            asking = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("가민 기록 연결하기")
+                    .setMessage("다음 화면에서 운동과 거리를 허용해 주세요.\n\n가민에 기록된 달리기의 날짜, 시간, 거리만 "
+                            + "크루 앱으로 보냅니다. 위치와 심박은 보내지 않습니다.")
+                    .setPositiveButton("연결하기", (d, w) -> requestPermissions(Sync.READ, 1))
+                    .setNegativeButton("나중에", null)
+                    .show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code == 1) {
+            if (!Sync.canRead(this)) {
+                tell("아직 연결되지 않았어요", "휴대폰 설정에서 '헬스 커넥트'를 검색하고, 앱 권한에서 "
+                        + "'男산 러너스'의 운동과 거리를 켜주세요.");
+                return;
+            }
+            announce = true;
+            SyncJob.schedule(this);
+            // 앱을 열지 않아도 보내기 위한 추가 권한. 거절해도 앱을 열 때 보낸다.
+            if (Sync.has(this, Sync.BACKGROUND)) sync();
+            else requestPermissions(new String[]{Sync.BACKGROUND}, 2);
+        } else if (code == 2) {
+            sync();
+        }
+    }
+
+    private void sync() {
+        boolean show = announce;
+        new Thread(() -> {
+            try {
+                int count = Sync.run(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    web.evaluateJavascript("window.namrunRefresh && window.namrunRefresh()", null);
+                    if (show && announce) {
+                        announce = false;
+                        tell("가민과 연결됐어요", "최근 2주 동안의 달리기 " + count + "개를 확인했어요.\n"
+                                + "1월 4일에 시작한 달리기부터 순위에 들어가요.\n\n자동으로 보내기: "
+                                + (Sync.has(this, Sync.BACKGROUND) ? "켜짐" : "꺼짐 (앱을 열 때 보내요)"));
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (isDestroyed() || !show || !announce) return;
+                    announce = false;
+                    tell("기록을 보내지 못했어요", "이 화면을 캡처해 주세요.\n\n" + e);
+                });
+            }
+        }).start();
+    }
+
+    private void tell(String title, String message) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("확인", null).show();
+    }
+}

@@ -21,6 +21,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -38,7 +39,7 @@ final class Sync {
     static final String[] READ = {"android.permission.health.READ_EXERCISE", "android.permission.health.READ_DISTANCE"};
     static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
     private static final String GARMIN = "com.garmin.android.apps.connectmobile";
-    private static final String URL_SYNC = "https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/sync";
+    private static final String SERVER = "https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/";
     private static final int DAYS = 29; // 기본 권한으로 읽을 수 있는 30일 안쪽
     private static final Executor DIRECT = Runnable::run;
 
@@ -83,7 +84,7 @@ final class Sync {
                     .put("distance_m", meters)
                     .put("duration_s", Duration.between(r.getStartTime(), r.getEndTime()).getSeconds()));
         }
-        post(token, new JSONObject().put("from", from.toString()).put("runs", runs));
+        post("sync", token, new JSONObject().put("from", from.toString()).put("runs", runs));
         return runs.length();
     }
 
@@ -137,8 +138,8 @@ final class Sync {
         };
     }
 
-    private static void post(String token, JSONObject body) throws IOException {
-        HttpURLConnection http = (HttpURLConnection) new URL(URL_SYNC).openConnection();
+    static String post(String name, String token, JSONObject body) throws IOException {
+        HttpURLConnection http = (HttpURLConnection) new URL(SERVER + name).openConnection();
         try {
             http.setConnectTimeout(15000);
             http.setReadTimeout(30000);
@@ -151,6 +152,9 @@ final class Sync {
             }
             int code = http.getResponseCode();
             if (code != 200) throw new IOException("server " + code);
+            try (InputStream in = http.getInputStream()) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
         } finally {
             http.disconnect();
         }

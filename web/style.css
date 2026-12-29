@@ -169,3 +169,5 @@ button.le { width: 100%; padding: 6px 0; border-width: 0 0 1px; background: none
 .rt .nm { display: flex; align-items: center; gap: 4px; } .rsum { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-top: 14px; font-size: 16px; line-height: 22px; }
 .ask { margin-top: 14px; padding: 16px; border-radius: 16px; background: #FFF0E7; } .ask p { margin: 0; font-size: 16px; line-height: 23px; } .ask .gray { background: #fff; }
 .rt.th { align-items: end; white-space: nowrap; } .rt.th .none { font-size: 11px; }
+.upd { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 9px 10px 9px 16px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font-size: 17px; line-height: 22px; text-align: left; text-decoration: none; }
+.upd small { display: block; font-size: 13px; line-height: 18px; color: #CFE5DA; } .upd b { flex: none; padding: 9px 14px; border-radius: 11px; background: var(--orange); color: var(--ink); font-size: 16px; font-weight: 400; }

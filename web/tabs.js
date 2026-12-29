@@ -245,6 +245,7 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
   return {
     has: (tab) => tab in ACT,
     /** 상세, 기록 중, 창이 열린 상태. 이때는 옆으로 밀어도 탭을 옮기지 않는다. */
+    writing: () => !!st.form || !!st.sheet,
     reporting: () => !!st.report,
     reportView,
     inside: () => !!st.report || st.view !== 'list' || !!st.sheet || !!st.photo,
@@ -267,6 +268,12 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
       const f = st.form, file = el.files[0]; if (!file || !f) return;
       try { f.files[el.dataset.file] = await shrink(file); st.note = ''; } catch (e) { st.note = say(e); }
       if (st.form === f) render();
+    },
+    /** 새 정모 알림을 눌렀을 때 그 정모를 바로 연다. */
+    async openMeet(id) {
+      await load('meet');
+      if (s.tab !== 'meet' || st.view !== 'list' || !st.meet?.list.some((m) => m.id === id)) return;
+      await this.click({ meet: id });
     },
     async click(d) {
       if ('again' in d) { if (st.report) openReport(st.report.week); else load(s.tab); }

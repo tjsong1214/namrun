@@ -12,10 +12,14 @@ const store = {
 // 초대 코드는 주소의 # 뒤에 있어 서버 기록에 남지 않는다.
 const invited = new URLSearchParams(location.hash.slice(1)).get('i');
 if (invited) store.set('invite', invited);
+const fromAlarm = location.hash.match(/^#w=(\d{4}-\d{2}-\d{2})$/)?.[1];
+const fromNews = location.hash.match(/^#m=([0-9a-f-]{36})$/)?.[1];
+if (fromAlarm || fromNews) history.replaceState(null, '', location.pathname + location.search);
 const preview = new URLSearchParams(location.search).has('preview'); // 예시 기록으로 화면만 보기
 
 const demo = new URLSearchParams(location.search).get('demo'); // 소개 페이지용 화면. 로그인도 서버도 쓰지 않는다
-const s = { token: demo ? 'demo' : store.get('token'), invite: invited || store.get('invite'), tab: ['total', 'meet', 'fund'].includes(demo) ? demo : 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '', pull: '' };
+const APK = 'https://github.com/tjsong1214/namrun/releases/latest/download/namrun.apk';
+const s = { latest: 0, updating: '', token: demo ? 'demo' : store.get('token'), invite: invited || store.get('invite'), tab: ['total', 'meet', 'fund'].includes(demo) ? demo : 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '', pull: '' };
 
 /** 안드로이드 앱 안에서 열렸으면 기록을 보낼 수 있게 로그인 상태를 알린다. */
 const tellApp = () => !demo && window.NamrunApp?.setToken(s.token || '');
@@ -70,12 +74,20 @@ function row(r, w) {
   const more = !open ? '' : `<div class="more" id="more-${r.id}"><div class="days">${r.days.map((m, i) => `<div>${m ? `<span>${km(m)}</span>` : ''}<i${m ? '' : ' class="none"'} style="height:${m ? Math.max(6, Math.round(m / top * 38)) : 4}px"></i><b>${'월화수목금토일'[i]}</b></div>`).join('')}</div><div class="note"><span>${note}</span><span class="rust">보상 ${won(r.reward)}</span></div></div>`;
   return `<li class="row${r.done ? ' done' : ''}${r.id === w.me.id ? ' me' : ''}${open ? ' open' : ''}"><button data-open="${r.id}" aria-expanded="${open}"><span class="rank">${r.rank ?? '<span aria-label="순위 없음">–</span>'}</span><span class="body"><span class="line"><span class="who">${esc(r.name)}${r.recovering ? hospital : ''}${r.done ? cap : ''}${r.sample ? '<span class="tag">예시</span>' : ''}</span><span class="dist">${r.resting ? '<span class="rest">부상 회복 중</span>' : `<span>${km(r.total)}<small> km</small></span>`}<svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#7E978D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${open ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'}"/></svg></span></span>${r.resting ? '<span class="track wish">건강한 복귀를 기원합니다</span>' : `<span class="track"><span class="bar" style="width:${(r.width * 100).toFixed(2)}%"></span><span class="notch"></span></span>`}</span></button>${more}</li>`;
 }
+/** 앱이 옛 버전이면 이번 주 맨 위에 보인다. 버전을 모르는 앱은 이 기능이 없던 옛 앱이라 브라우저로 받는다. */
+function updateBar() {
+  const N = window.NamrunApp;
+  if (!N || demo) return '';
+  if (!N.version) return `<a class="upd" href="${APK}"><span>새 앱이 나왔어요<small>받은 파일을 누르면 업데이트돼요</small></span><b>받기</b></a>`;
+  if (s.latest <= N.version()) return '';
+  return `<button class="upd" data-update><span>새 앱이 나왔어요<small role="status">${esc(s.updating || '누르면 바로 업데이트할 수 있어요')}</small></span><b>업데이트</b></button>`;
+}
 function weekView() {
   const w = s.week;
   if (!w) return `${scene}<header class="head">${logo}<h1>이번 주</h1></header><main class="sheet soon"><p>${esc(s.error || '기록을 불러오고 있어요')}</p>${s.error ? '<button class="big" data-retry>다시 불러오기</button>' : ''}</main>${nav()}`;
   const b = board(w.rows), flip = b.goal > 0.88;
   return `${scene}<header class="head">${logo}${weekNav('week', w, '지난주 보기', '다음 주 보기')}<p>${weekRange(w.start)}${weekStatus(w) ? `\n${weekStatus(w)}` : ''}</p></header>
-<main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
+<main class="sheet"><p class="pull" role="status">${s.pull}</p>${updateBar()}${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
 <div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}</main>${nav()}`;
 }
 
@@ -114,7 +126,7 @@ async function login() {
   s.pin = ''; s.busy = false; render();
 }
 const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, weekNav, hospital, $: (q) => app.querySelector(q) });
-const logout = () => { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
+const logout = () => { if (!demo) window.NamrunApp?.setReminder?.(false); store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
 const loadTab = (t) => (t === 'week' ? loadWeek() : tabs.has(t) ? tabs.load(t).catch(logout) : undefined);
 const goTab = (id) => { s.tab = id; tabs.reset(); render(); loadTab(id); };
 let turn = 0;
@@ -124,6 +136,7 @@ async function loadWeek(start) {
   try {
     const w = await api('week', !preview && start ? { week: start } : {});
     if (mine !== turn) return;
+    if (!preview && !demo) window.NamrunApp?.setReminder?.(w.me.admin);
     s.week = preview ? (await import('./preview.js')).sample(w, start) : w;
   } catch (e) {
     if (mine !== turn) return;
@@ -137,6 +150,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.tab) goTab(d.tab);
+  else if ('update' in d) window.NamrunApp.update();
   else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
   else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }
   else if (d.who) { s.who = s.names.find((n) => n.id === Number(d.who)); s.pin = ''; s.msg = ''; render(); }
@@ -239,7 +253,29 @@ async function checkVersion() {
 document.addEventListener('visibilitychange', checkVersion);
 setInterval(checkVersion, 60000);
 
+// 앱 새 버전 확인. 휴대폰 앱이 대신 확인하고 namrunLatest로 알려준다.
+let looked = 0;
+const lookUpdate = () => { if (!demo && !document.hidden && Date.now() - looked > 1800000 && window.NamrunApp?.checkUpdate) { looked = Date.now(); window.NamrunApp.checkUpdate(); } };
+const showUpdate = () => { if (s.token && !s.done && s.tab === 'week' && !tabs.inside() && !pulling) render(); };
+window.namrunLatest = (n) => { s.latest = n; showUpdate(); };
+window.namrunUpdate = (text) => { s.updating = text; showUpdate(); };
+document.addEventListener('visibilitychange', lookUpdate);
+setInterval(lookUpdate, 600000);
+lookUpdate();
+
+/** 일요일 밤 알림을 눌렀을 때 그 주의 결산을 연다. 쓰던 글이 있으면 그대로 둔다. */
+window.namrunReport = (week) => {
+  if (!s.token || s.done || tabs.writing()) return;
+  goTab('week'); tabs.click({ report: week });
+};
+
+/** 새 정모 알림을 눌렀을 때 그 정모 기록을 연다. 정모를 쓰거나 고치는 중이면 그대로 둔다. */
+window.namrunMeet = (id) => {
+  if (!s.token || s.done || tabs.writing()) return;
+  s.tab = 'meet'; tabs.reset(); render(); tabs.openMeet(id).catch(logout);
+};
+
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else loadWeek(); checkVersion(); } else loadNames();
+if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else { loadWeek(); if (fromAlarm) window.namrunReport(fromAlarm); if (fromNews) window.namrunMeet(fromNews); } checkVersion(); } else loadNames();

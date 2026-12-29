@@ -238,21 +238,6 @@ async function settle(b: Body, user: User) {
   return await report({ week }, user);
 }
 
-/** 초대받은 사람에게 소개 페이지에서 보여줄 화면. 정식 시작 전 시험 기간에만 열린다. */
-async function intro(b: Body) {
-  const s = ok(await db.from("settings").select("start_on, invite_hash").single());
-  if (typeof b.invite !== "string" || !s.invite_hash || (await hash(b.invite)) !== s.invite_hash) throw new Fail(403, "invite");
-  if (s.start_on >= "2027-01-04") throw new Fail(403, "closed");
-  const guest = { id: 0, is_admin: false }, view = String(b.view);
-  if (view === "total") return await total({}, guest);
-  if (view === "fund") return await fund({}, guest);
-  if (view === "meets") return await meets({}, guest);
-  if (view === "report") return await report({}, guest);
-  if (view !== "week") throw new Fail(400, "input");
-  const cal = await calendar(), start = pickWeek(undefined, cal, lastEnded(cal)), w = await weekData(start);
-  return { me: { id: 0 }, first: cal.first, current: cal.current, today: cal.today, start: iso(start), confirmed: !!w.done, samples: true, rows: w.rows.map((r) => ({ ...r, reward: w.done?.settlement_items.find((i) => i.member_id === r.id)?.total ?? 0 })) };
-}
-
 const ACTIONS: Record<string, (b: Body, u: User) => Promise<unknown>> = { total, fund, fund_add, meets, ran, meet_save, meet_photo, report, settle };
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
@@ -264,10 +249,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   try {
     if (req.method !== "POST") throw new Fail(405, "method");
+    const user = await me(req);
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") throw new Fail(400, "input");
-    if (body.action === "intro") return new Response(JSON.stringify(await intro(body)), { headers });
-    const user = await me(req);
     if (!Object.hasOwn(ACTIONS, String(body.action))) throw new Fail(404, "action");
     return new Response(JSON.stringify(await ACTIONS[String(body.action)](body, user)), { headers });
   } catch (e) {

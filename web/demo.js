@@ -4,15 +4,7 @@ const NAMES = ['민준', '서준', '도윤', '예준', '시우', '하준', '지�
 const members = NAMES.map((name, i) => ({ id: i + 1, name }));
 const cal = { first: '2027-01-04', current: '2027-01-11', today: '2027-01-16', me: { id: 9 } };
 const meet = (id, met_on, place, distance_m, note, who, by) => ({ id, met_on, place, distance_m, note, reward: 20000, created_by: by, updated_by: null, who, photos: {} });
-const API = 'https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/crew';
-export async function demoApi(action, data, invite) {
-  // 초대받은 사람에게는 시험 기간 동안 지금 앱에 들어 있는 화면을 보여준다. 안 되면 지어낸 자료로 보여준다.
-  if (invite) {
-    try {
-      const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'intro', view: action, invite }) });
-      if (r.ok) { window.parent?.postMessage?.({ namrun: 'real' }, location.origin); return await r.json(); }
-    } catch { /* 아래의 지어낸 자료 */ }
-  }
+export async function demoApi(action, data) {
   if (action === 'week') return sample({ me: { id: 9 }, rows: members }, data.week ?? '2027-01-04');
   if (action === 'total') {
     const T = [[75600, 2, 3, 70000], [66400, 2, 3, 70000], [74200, 2, 3, 70000], [38000, 1, 2, 40000], [41900, 0, 2, 30000], [62900, 2, 3, 70000], [40500, 0, 2, 40000], [19400, 0, 1, 10000], [56500, 1, 2, 40000]];

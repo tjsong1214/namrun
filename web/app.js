@@ -34,7 +34,7 @@ const syncGarmin = () => new Promise((resolve) => {
 });
 
 async function api(action, data = {}, fn = 'api') {
-  if (demo) return (await import('./demo.js')).demoApi(action, data, s.invite);
+  if (demo) return (await import('./demo.js')).demoApi(action, data);
   let r;
   try {
     r = await fetch(API + fn, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });

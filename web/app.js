@@ -14,10 +14,11 @@ const invited = new URLSearchParams(location.hash.slice(1)).get('i');
 if (invited) store.set('invite', invited);
 const preview = new URLSearchParams(location.search).has('preview'); // 예시 기록으로 화면만 보기
 
-const s = { token: store.get('token'), invite: invited || store.get('invite'), tab: 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '', pull: '' };
+const demo = new URLSearchParams(location.search).get('demo'); // 소개 페이지용 화면. 로그인도 서버도 쓰지 않는다
+const s = { token: demo ? 'demo' : store.get('token'), invite: invited || store.get('invite'), tab: ['total', 'meet', 'fund'].includes(demo) ? demo : 'week', names: null, who: null, pin: '', msg: '', busy: false, done: false, week: null, open: null, error: '', pull: '' };
 
 /** 안드로이드 앱 안에서 열렸으면 기록을 보낼 수 있게 로그인 상태를 알린다. */
-const tellApp = () => window.NamrunApp?.setToken(s.token || '');
+const tellApp = () => !demo && window.NamrunApp?.setToken(s.token || '');
 
 /**
  * 휴대폰에 가민 기록을 다시 읽어 보내라고 한다. 앱은 로그인 상태가 바뀔 때 기록을 보내므로 다시 알려서 시킨다.
@@ -25,7 +26,7 @@ const tellApp = () => window.NamrunApp?.setToken(s.token || '');
  */
 let synced = null;
 const syncGarmin = () => new Promise((resolve) => {
-  if (!window.NamrunApp || !s.token || preview) return resolve();
+  if (!window.NamrunApp || !s.token || preview || demo) return resolve();
   const end = () => { clearTimeout(timer); synced = null; resolve(); };
   const timer = setTimeout(end, 15000);
   synced = end;
@@ -33,6 +34,7 @@ const syncGarmin = () => new Promise((resolve) => {
 });
 
 async function api(action, data = {}, fn = 'api') {
+  if (demo) return (await import('./demo.js')).demoApi(action, data);
   let r;
   try {
     r = await fetch(API + fn, { method: 'POST', headers: { 'content-type': 'application/json', ...(s.token ? { 'x-device-token': s.token } : {}) }, body: JSON.stringify({ action, ...data }) });
@@ -226,7 +228,7 @@ window.addEventListener('hashchange', () => { if (!s.token) location.reload(); }
 // 새 화면이 게시됐으면 바로 다시 연다. 글을 쓰거나 비밀번호를 누르는 중에는 기다린다.
 const version = document.querySelector('meta[name=version]').content;
 async function checkVersion() {
-  if (version === 'dev' || document.hidden || !s.token || s.done || pulling || tabs.inside()) return;
+  if (version === 'dev' || demo || document.hidden || !s.token || s.done || pulling || tabs.inside()) return;
   try {
     const now = (await (await fetch('./version.json', { cache: 'no-store' })).json()).version;
     if (now === version || sessionStorage.getItem('namrun.reload') === now || tabs.inside()) return;
@@ -239,4 +241,4 @@ setInterval(checkVersion, 60000);
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); loadWeek(); checkVersion(); } else loadNames();
+if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = 9; render(); } }); else loadWeek(); checkVersion(); } else loadNames();

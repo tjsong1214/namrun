@@ -19,7 +19,7 @@ jobs:
         run: |
           V="${GITHUB_SHA::10}"
           sed -i -E "s#(from |import\()'\./([a-z]+)\.js'#\1'./\2.js?v=$V'#g" web/*.js
-          sed -i -E "s#(\./(app\.js|style\.css))\"#\1?v=$V\"#g; s#name=\"version\" content=\"dev\"#name=\"version\" content=\"$V\"#" web/index.html
+          sed -i -E "s#(\./(app\.js|style\.css|start\.js|start\.css))\"#\1?v=$V\"#g; s#name=\"version\" content=\"dev\"#name=\"version\" content=\"$V\"#" web/index.html web/start.html
           echo "{\"version\":\"$V\"}" > web/version.json
           grep -c "v=$V" web/index.html web/app.js web/tabs.js
       - uses: actions/configure-pages@v5

@@ -113,6 +113,7 @@ async function login() {
 const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $: (q) => app.querySelector(q) });
 const logout = () => { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
 const loadTab = (t) => (t === 'week' ? loadWeek() : tabs.has(t) ? tabs.load(t).catch(logout) : undefined);
+const goTab = (id) => { s.tab = id; tabs.reset(); render(); loadTab(id); };
 let turn = 0;
 async function loadWeek(start) {
   const mine = ++turn;
@@ -132,7 +133,7 @@ async function loadWeek(start) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
-  if (d.tab) { s.tab = d.tab; tabs.reset(); render(); loadTab(d.tab); }
+  if (d.tab) goTab(d.tab);
   else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
   else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }
   else if (d.who) { s.who = s.names.find((n) => n.id === Number(d.who)); s.pin = ''; s.msg = ''; render(); }
@@ -192,6 +193,33 @@ const release = (e) => {
 };
 app.addEventListener('touchend', release);
 app.addEventListener('touchcancel', release);
+
+// 옆으로 밀어 탭 이동. 민 방향에 있는 탭으로 가고, 양 끝에서는 더 가지 않는다.
+let swipe = null;
+app.addEventListener('touchstart', (e) => {
+  const t = e.touches[0], edge = 24; // 화면 끝은 휴대폰의 '뒤로 가기' 동작에 양보한다
+  swipe = e.touches.length === 1 && s.token && !s.done && !pulling && !e.target.closest('.pics, input')
+    ? { x: t.clientX, y: t.clientY, at: e.timeStamp, go: !tabs.inside() && t.clientX > edge && t.clientX < innerWidth - edge } : null;
+}, { passive: true });
+// 옆으로 미는 중이면 화면 스크롤로 처리하지 않게 한다. 안 그러면 민 직후의 누르기가 무시된다.
+app.addEventListener('touchmove', (e) => {
+  if (!swipe) return;
+  const dx = Math.abs(e.touches[0].clientX - swipe.x), dy = Math.abs(e.touches[0].clientY - swipe.y);
+  if (!swipe.side && dy > 10 && dy > dx) { swipe = null; return; }
+  if (dx > 6 && dx > dy) swipe.side = true;
+  if (swipe.side && e.cancelable) e.preventDefault();
+}, { passive: false });
+app.addEventListener('touchcancel', () => { swipe = null; });
+app.addEventListener('touchend', (e) => {
+  const from = swipe, t = e.changedTouches[0]; swipe = null;
+  if (!from?.go || pulling) return;
+  const dx = t.clientX - from.x, dy = t.clientY - from.y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || e.timeStamp - from.at > 700) return;
+  const next = TABS[TABS.findIndex(([id]) => id === s.tab) + Math.sign(dx)];
+  if (!next) return;
+  goTab(next[0]);
+  app.querySelector('.sheet')?.classList.add(dx > 0 ? 'in-right' : 'in-left');
+});
 // 앱이 열린 채로 초대 링크를 다시 누른 경우
 window.addEventListener('hashchange', () => { if (!s.token) location.reload(); });
 

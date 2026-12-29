@@ -196,6 +196,8 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
   }
   return {
     has: (tab) => tab in ACT,
+    /** 상세, 기록 중, 창이 열린 상태. 이때는 옆으로 밀어도 탭을 옮기지 않는다. */
+    inside: () => st.view !== 'list' || !!st.sheet || !!st.photo,
     view: (tab) => ({ total: totalView, fund: fundView, meet: meetView }[tab]()),
     load,
     reset() { if (st.total && st.total.year !== st.total.now) st.total = null; Object.assign(st, { year: null, sheet: null, view: 'list', form: null, photo: 0, note: '', error: '' }); },

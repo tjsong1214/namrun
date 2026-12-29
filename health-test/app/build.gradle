@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'club.namrun.healthtest'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'club.namrun.healthtest'
+        minSdk 34      // 헬스 커넥트가 안드로이드에 기본으로 들어간 버전(14)
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

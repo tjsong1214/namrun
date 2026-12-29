@@ -1,0 +1,31 @@
+name: 가민 시험용 앱 제작
+on:
+  push:
+    branches: ['claude/health-test']
+    paths: ['health-test/**', '.github/workflows/health-test.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 앱 만들기
+        working-directory: health-test
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          if ! /tmp/gradle-8.11.1/bin/gradle --no-daemon :app:assembleDebug > /tmp/build.log 2>&1; then
+            tail -80 /tmp/build.log
+            grep -E 'error:|What went wrong|> |FAILURE' /tmp/build.log | head -9 | sed 's/^/::error::/'
+            exit 1
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/garmin-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garmin-test
+          path: /tmp/garmin-test.apk
+          if-no-files-found: error
+          retention-days: 14

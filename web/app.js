@@ -46,6 +46,8 @@ async function api(action, data = {}, fn = 'api') {
 
 const icon = (p) => `<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const chevron = (d) => `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+/** 주 이름 양옆의 이동 버튼. 이번 주와 주별 결산이 같은 자리에 쓴다. */
+const weekNav = (key, w, prev, next) => `<div class="wnav"><button data-${key}="-7" aria-label="${prev}"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><h1>${weekLabel(w.start)}</h1><button data-${key}="7" aria-label="${next}"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>`;
 const hospital = '<svg role="img" aria-label="부상 회복 중" width="19" height="18" viewBox="0 0 19 18"><path d="M1 17V7.500A1.500 1.500 0 0 1 2.500 6H4V2.500A1.500 1.500 0 0 1 5.500 1h8A1.500 1.500 0 0 1 15 2.500V6h1.500A1.500 1.500 0 0 1 18 7.500V17Z" fill="#fff" stroke="#143F33" stroke-width="1.800" stroke-linejoin="round"/><path d="M9.500 3.800v5.400M6.800 6.500h5.400" stroke="#FF7A45" stroke-width="2.200" stroke-linecap="round"/><path d="M8 17v-4h3v4" fill="#143F33"/></svg>';
 const TABS = [
   ['total', '누적', icon('<path d="M4 20h16M6 20v-6h3v6M11 20V9h3v11M16 20V4h3v16"/>')],
@@ -72,8 +74,7 @@ function weekView() {
   const w = s.week;
   if (!w) return `${scene}<header class="head">${logo}<h1>이번 주</h1></header><main class="sheet soon"><p>${esc(s.error || '기록을 불러오고 있어요')}</p>${s.error ? '<button class="big" data-retry>다시 불러오기</button>' : ''}</main>${nav()}`;
   const b = board(w.rows), flip = b.goal > 0.88;
-  return `${scene}<header class="head">${logo}<h1>${weekLabel(w.start)}</h1><p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
-<div class="arrows"><button data-week="-7" aria-label="지난주 보기"${w.start <= w.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-week="7" aria-label="다음 주 보기"${w.start >= w.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>
+  return `${scene}<header class="head">${logo}${weekNav('week', w, '지난주 보기', '다음 주 보기')}<p>${weekRange(w.start)}\n${weekStatus(w)}</p></header>
 <main class="sheet"><p class="pull" role="status">${s.pull}</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
 <div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}</main>${nav()}`;
 }
@@ -112,7 +113,7 @@ async function login() {
   } catch (e) { s.msg = say(e); }
   s.pin = ''; s.busy = false; render();
 }
-const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $: (q) => app.querySelector(q) });
+const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, weekNav, hospital, $: (q) => app.querySelector(q) });
 const logout = () => { store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
 const loadTab = (t) => (t === 'week' ? loadWeek() : tabs.has(t) ? tabs.load(t).catch(logout) : undefined);
 const goTab = (id) => { s.tab = id; tabs.reset(); render(); loadTab(id); };

@@ -12,10 +12,10 @@ const mondayOf = (d) => add(d, -dow(d));
 const KINDS = { dues: '추가 회비', interest: '이자 입금', cost: '기타 비용', adjust: '잔액 맞추기' };
 const digits = (v) => Number(String(v).replace(/[^0-9]/g, '')) || 0;
 
-export function makeTabs({ s, api, render, esc, say, nav, chevron, hospital, $ }) {
+export function makeTabs({ s, api, render, esc, say, nav, chevron, weekNav, hospital, $ }) {
   const st = { report: null, year: null, total: null, fund: null, meet: null, error: '', sheet: null, view: 'list', id: null, form: null, photo: 0, busy: false, note: '' };
   const call = (action, data) => api(action, data, 'crew');
-  const page = (title, sub, body, extra = '') => `${scene}<header class="head">${logo}<h1 class="tab">${title}</h1><p>${sub}</p></header><main class="sheet">${body}</main>${nav()}${extra}`;
+  const page = (title, sub, body, extra = '') => `${scene}<header class="head">${logo}${title.startsWith('<') ? title : `<h1 class="tab">${title}</h1>`}<p>${sub}</p></header><main class="sheet">${body}</main>${nav()}${extra}`;
   const waiting = () => `<p class="wait">${esc(st.error || '불러오고 있어요')}</p>${st.error ? '<button class="big" data-again>다시 불러오기</button>' : ''}`;
 
   // --- 누적
@@ -61,16 +61,15 @@ ${rows.length ? rows.map((e) => `<${e.week_start ? `button data-report="${e.week
     if (!r) return page('주별 결산', '누구에게 얼마를 보내야 하나요?', waiting());
     const list = rankAll(r.rows), cols = columns(r), late = list.some((x) => x.late), pay = list.filter((x) => x.reward);
     const mark = (on, art) => `<span class="c">${on ? art : '<i>-</i>'}</span>`;
-    const arrows = `<div class="arrows"><button data-rw="-7" aria-label="지난주 결산"${r.start <= r.first ? ' disabled' : ''}>${chevron('M15 5l-7 7 7 7')}</button><button data-rw="7" aria-label="다음 주 결산"${r.start >= r.current ? ' disabled' : ''}>${chevron('M9 5l7 7-7 7')}</button></div>`;
-    return page('주별 결산', `${weekLabel(r.start)}\n${weekRange(r.start)}`, `<div class="bar2"><button class="back" data-back2>${chevron('M15 5l-7 7 7 7')}돌아가기</button>${r.sample ? '<span class="tag ex">예시 기록</span>' : ''}</div>
+    return page(weekNav('rw', r, '지난주 결산', '다음 주 결산'), `주별 결산\n${weekRange(r.start)}`, `<div class="bar2"><button class="back" data-back2>${chevron('M15 5l-7 7 7 7')}돌아가기</button>${r.sample ? '<span class="tag ex">예시 기록</span>' : ''}</div>
 <p class="state ${r.state}">${STATE[r.state]}</p>
-<p class="cap">${r.state === 'running' ? '지금까지의 보상' : '보낼 보상'}</p><div class="bal">${money(r.sum)}<small>원</small></div>${r.treasurer ? `<p class="soft">송금 담당은 ${esc(r.treasurer)}님이에요</p>` : ''}
+<p class="cap">${r.state === 'running' ? '지금까지의 보상' : '보낼 보상'}</p><div class="bal">${money(r.sum)}<small>원</small></div>${r.treasurer && r.state === 'confirmed' ? `<p class="soft">${esc(r.treasurer)}님, 확인 후 송금 부탁드려요. 나중에는 이 기능도 AI로 구현해볼게요</p>` : ''}
 <div class="rt th" style="--n:${cols.length + 1}"><span></span><span></span><span class="r">달린<br>거리</span><span class="c">30km<br><em>1만원</em></span>${cols.map((c) => `<span class="c${c.id ? '' : ' none'}">${c.name.replace(' ', '<br>')}<br><em>${c.pay}</em></span>`).join('')}<span class="r">받을<br>보상</span></div>
 ${list.map((x) => `<div class="rt td" style="--n:${cols.length + 1}"><span class="n">${x.rank ?? '–'}</span><span class="nm">${esc(x.name)}${x.recovering ? hospital : ''}</span><span class="r">${km(x.total)}<small> km</small></span>${mark(x.run > 0, cap)}${cols.map((c) => (c.id ? mark(x.met.includes(c.id), shoeIcon) : '<span></span>')).join('')}<span class="r ${x.reward ? 'rust' : 'zero'}">${won(x.reward)}${x.late ? `<small class="late">지난 정모 ${won(x.late)}</small>` : ''}</span></div>`).join('')}
 <div class="rsum"><span>${pay.length}명에게 ${won(r.sum)}</span><span>${r.state === 'confirmed' ? '보낸 뒤 잔액' : '보내면 남는 돈'} ${money(r.balance)}원</span></div>${late ? '<p class="foot">확정한 뒤에 늦게 적은 정모의 보상을 더했어요</p>' : ''}
 <p class="msg" role="status">${esc(st.note)}</p>
 ${r.state === 'running' ? '' : `<button class="go wide" data-share${st.busy ? ' disabled' : ''}>단톡방에 공유하기</button><button class="gray wide2" data-copypay>보낼 금액 글로 복사</button>`}
-${!r.admin || r.state === 'running' ? '' : p.ask ? `<div class="ask"><p>${r.state === 'planned' ? `${weekLabel(r.start)} 보상 ${won(r.sum)}을 확정할까요?<br>회비에서 빠지고 금액이 고정돼요.` : '확정을 취소할까요?<br>회비 내역에서도 빠져요. 이미 보낸 돈이 있으면 취소하지 마세요.'}</p><div class="act"><button class="gray" data-askno>아니요</button><button class="go" data-settle${st.busy ? ' disabled' : ''}>${r.state === 'planned' ? '확정하기' : '확정 취소'}</button></div></div>` : `<button class="${r.state === 'planned' ? 'dark' : 'plain'} wide2" data-ask>${r.state === 'planned' ? '이 금액으로 확정하기' : '확정 취소하기'}</button>`}`, arrows);
+${!r.admin || r.state === 'running' ? '' : p.ask ? `<div class="ask"><p>${r.state === 'planned' ? `${weekLabel(r.start)} 보상 ${won(r.sum)}을 확정할까요?<br>회비에서 빠지고 금액이 고정돼요.` : '확정을 취소할까요?<br>회비 내역에서도 빠져요. 이미 보낸 돈이 있으면 취소하지 마세요.'}</p><div class="act"><button class="gray" data-askno>아니요</button><button class="go" data-settle${st.busy ? ' disabled' : ''}>${r.state === 'planned' ? '확정하기' : '확정 취소'}</button></div></div>` : `<button class="${r.state === 'planned' ? 'dark' : 'plain'} wide2" data-ask>${r.state === 'planned' ? '이 금액으로 확정하기' : '확정 취소하기'}</button>`}`);
   }
   async function openReport(week) {
     const p = st.report = { week, data: null, ask: false }; st.note = ''; st.error = ''; render();
@@ -91,7 +90,7 @@ ${!r.admin || r.state === 'running' ? '' : p.ask ? `<div class="ask"><p>${r.stat
       const cards = [await weekCard(r, label, weekRange(r.start)), await totalCard(r.totals, label, r.sample)], names = [`namrun-${r.start}-week.jpg`, `namrun-${r.start}-total.jpg`];
       const raw = cards.map((c) => c.split(',')[1]), N = window.NamrunApp;
       if (N?.shareImages) { if (!N.shareImages(JSON.stringify(raw))) throw new Error('server'); st.note = ''; }
-      else if (N?.savePhoto) { if (!raw.every((c, i) => N.savePhoto(c, names[i]))) throw new Error('server'); st.note = '카드 두 장을 갤러리에 저장했어요. 카카오톡에서 사진으로 보내주세요'; }
+      else if (N?.savePhoto) { if (!raw.every((c, i) => N.savePhoto(c, names[i]))) throw new Error('server'); st.note = '카드 두 장을 갤러리에 저장했어요. 앱을 새 버전으로 바꾸면 카카오톡으로 바로 보낼 수 있어요'; }
       else {
         const files = await Promise.all(cards.map(async (c, i) => new File([await (await fetch(c)).blob()], names[i], { type: 'image/jpeg' })));
         if (navigator.canShare?.({ files })) { await navigator.share({ files }); st.note = ''; }

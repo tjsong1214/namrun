@@ -141,7 +141,14 @@ public class MainActivity extends Activity {
             Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg")
                     .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(clip);
-            runOnUiThread(() -> startActivity(Intent.createChooser(send, "결과 카드 보내기")));
+            runOnUiThread(() -> {
+                try {
+                    // 카카오톡이 있으면 바로 채팅방 고르는 화면으로 간다.
+                    startActivity(new Intent(send).setPackage("com.kakao.talk"));
+                } catch (ActivityNotFoundException e) {
+                    startActivity(Intent.createChooser(send, "결과 카드 보내기"));
+                }
+            });
             return true;
         }
 

@@ -14,9 +14,12 @@ h1 { margin: 0; font-weight: 400; }
 .head h1 { margin-top: 17px; font-size: 40px; line-height: 1.05; }
 .head h1.tab { margin-top: 19px; font-size: 34px; line-height: 1.1; }
 .head p { margin: 4px 0 0; font-size: 15px; line-height: 20px; white-space: pre-line; }
-.arrows { position: absolute; right: 6px; top: 14px; display: flex; }
-.arrows button { width: 44px; height: 44px; padding: 0; border: 0; background: none; }
-.arrows button:disabled { opacity: .3; }
+.wnav { display: flex; align-items: center; gap: 4px; margin-top: 14px; }
+.wnav h1 { width: 150px; margin: 0; font-size: 38px; text-align: center; white-space: nowrap; }
+.wnav button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(20, 63, 51, .2); display: flex; align-items: center; justify-content: center; }
+.wnav button:active { background: #D9EFE5; }
+.wnav button:disabled { background: rgba(255, 255, 255, .45); box-shadow: none; color: #8FA9A0; }
+@media (max-width: 375px) { .wnav { gap: 0; } .wnav h1 { width: 138px; font-size: 34px; } }
 .sheet { position: absolute; left: 0; right: 0; top: 190px; bottom: calc(70px + env(safe-area-inset-bottom)); background: #fff; border-radius: 26px 26px 0 0; padding: 16px 20px 24px; overflow: hidden auto; }
 .sum { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
 .rust { color: var(--rust); }

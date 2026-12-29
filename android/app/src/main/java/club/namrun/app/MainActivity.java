@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
             if (!next.isEmpty()) runOnUiThread(() -> ready(changed));
         }
 
-        /** 정모 사진을 갤러리의 '男산 러너스' 앨범에 저장한다. */
+        /** 정모 사진을 갤러리의 '男산 러닝클럽' 앨범에 저장한다. */
         @JavascriptInterface
         public boolean savePhoto(String base64, String name) {
             if (base64 == null || name == null || !name.matches("[A-Za-z0-9._-]{1,80}")) return false;
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         if (code == 1) {
             if (!Sync.canRead(this)) {
                 tell("아직 연결되지 않았어요", "휴대폰 설정에서 '헬스 커넥트'를 검색하고, 앱 권한에서 "
-                        + "'男산 러너스'의 운동과 거리를 켜주세요.");
+                        + "'男산 러닝클럽'의 운동과 거리를 켜주세요.");
                 return;
             }
             announce = true;

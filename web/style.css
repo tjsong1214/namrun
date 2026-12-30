@@ -179,3 +179,4 @@ button.le { width: 100%; padding: 6px 0; border-width: 0 0 1px; background: none
 .agree i { flex: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; } .agree[aria-checked="true"] i { background: var(--orange); }
 .lk { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; font-size: 15px; color: var(--soft); } .lk button { min-height: 44px; padding: 0 0 0 12px; border: 0; background: none; color: var(--rust); font-size: 15px; }
 .after { margin-top: 12px; }
+.login .terms { padding-bottom: 24px; } .copy { margin-top: 18px; }

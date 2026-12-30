@@ -92,9 +92,23 @@ function weekView() {
 <div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}${link.foot()}</main>${nav()}`;
 }
 
+// 아이폰은 사파리와 홈 화면 앱의 로그인이 따로라서, 홈 화면에 추가한 다음에 로그인하게 한다.
+const iosBrowser = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+const inviteLink = () => `${location.origin}${location.pathname}#i=${s.invite}`;
+const iosGuide = () => {
+  const talk = /KAKAOTALK/i.test(navigator.userAgent);
+  const step = (h, p) => `<li><b>${h}</b><span>${p}</span></li>`;
+  return `<h1>홈 화면에 먼저 추가해 주세요</h1><p class="sub">로그인은 홈 화면에 생긴 앱에서 해요</p><button class="big copy" data-copylink>${s.copied ? '복사했어요' : '1. 초대 링크 복사하기'}</button><p class="msg" role="status">${esc(s.msg)}</p><ol class="terms">
+${talk ? step('2. 사파리에서 열기', '사파리 주소창에 복사한 링크를 붙여 넣어주세요. 그 화면에서 3번을 하면 돼요.') : ''}
+${step(`${talk ? 3 : 2}. 홈 화면에 추가`, '사파리의 공유 버튼을 누르고 ‘홈 화면에 추가’를 눌러주세요. 공유 버튼이 안 보이면 ⋯ 안에 있어요.')}
+${step(`${talk ? 4 : 3}. 새로 생긴 앱 열기`, '홈 화면의 男산 러닝클럽을 열고, 복사한 링크를 붙여 넣으면 로그인할 수 있어요.')}
+</ol>`;
+};
+
 function loginView() {
   let main;
   if (!s.invite) main = '<h1>초대 링크로 들어와 주세요</h1><p class="sub">男山 Running Club 멤버만 들어올 수 있어요.<br>단톡방에서 받은 링크를 눌러주세요.</p><label class="paste">또는 받은 링크를 붙여 넣어주세요<input id="invite" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><p class="msg" role="alert"></p><button class="big" data-join>들어가기</button>';
+  else if (iosBrowser) main = iosGuide();
   else if (s.done) main = `<div class="welcome"><h1>${esc(s.who.name)}님,<br>오늘도 함께 달려요!</h1><p class="sub">이제 이 휴대폰에서는 바로 열려요</p><button class="big" data-start>시작하기</button></div>`;
   else if (s.who) main = `<div class="hello"><h1>${esc(s.who.name)}님, 반가워요</h1><button data-back>이름 바꾸기</button></div><p class="sub">공유받은 비밀번호 여섯 자리를 눌러주세요</p><div class="dots" role="img" aria-label="여섯 자리 중 ${s.pin.length}자리 입력함">${[0, 1, 2, 3, 4, 5].map((i) => `<i${i < s.pin.length ? ' class="on"' : ''}></i>`).join('')}</div><p class="msg" role="alert">${esc(s.msg)}</p><div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '지움'].map((k) => (k ? `<button data-key="${k}"${k === '지움' ? ' class="del"' : ''}${s.busy ? ' disabled' : ''}>${k}</button>` : '<span></span>')).join('')}</div>`;
   else main = `<h1>누구신가요?</h1><p class="sub">처음 한 번만 고르면 다음부터는 바로 열려요</p>${s.names ? `<div class="names">${s.names.map((n) => `<button data-who="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : `<p class="msg" role="alert" style="margin-top:40px">${esc(s.msg || '불러오고 있어요')}</p>${s.msg ? '<button class="big" data-names>다시 불러오기</button>' : ''}`}`;
@@ -112,8 +126,12 @@ function render() {
 const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', early: '일요일 밤 11시부터 확정할 수 있어요', changed: '이미 바뀐 결산이에요. 다시 열어주세요', not_ready: '아직 가민 연결을 준비하고 있어요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
 const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해주세요';
 
+async function copyInvite() {
+  try { await navigator.clipboard.writeText(inviteLink()); s.copied = true; s.msg = ''; } catch { s.msg = '복사하지 못했어요. 단톡방의 링크를 길게 눌러 복사해 주세요'; }
+  render();
+}
 async function loadNames() {
-  if (!s.invite) return render();
+  if (!s.invite || iosBrowser) return render();
   s.msg = ''; render();
   try { s.names = (await api('names', { invite: s.invite })).members; } catch (e) { if (e.message === 'invite') { store.set('invite', null); s.invite = null; } s.msg = say(e); }
   render();
@@ -153,6 +171,7 @@ app.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.tab) goTab(d.tab);
   else if (d.link) link.click(d.link);
+  else if ('copylink' in d) copyInvite();
   else if ('update' in d) window.NamrunApp.update();
   else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
   else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }

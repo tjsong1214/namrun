@@ -9,3 +9,8 @@ const SAY = {
 const [title, text] = SAY[new URLSearchParams(location.search).get('r')] ?? SAY.fail;
 document.getElementById('title').textContent = title;
 document.getElementById('text').textContent = text;
+// 아이폰 앱 안에서 열렸으면 닫을 창이 없으므로 돌아가는 버튼을 보여준다.
+if (navigator.standalone) {
+  const a = document.createElement('a'); a.href = './'; a.textContent = '앱으로 돌아가기';
+  document.getElementById('guide').replaceWith(a);
+}

@@ -34,8 +34,6 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private static final String HOME = "https://tjsong1214.github.io/namrun/";
     private WebView web;
-    private boolean asking;
-    private boolean announce;
     private boolean updating;
     private ValueCallback<Uri[]> picking;
 
@@ -272,46 +270,22 @@ public class MainActivity extends Activity {
     }
 
     private void ready(boolean changed) {
-        if (Sync.canRead(this)) {
-            SyncJob.schedule(this);
-            if (changed) sync();
-            // 가민 연결 창과 겹치지 않게 연결이 끝난 뒤 한 번만 묻는다.
-            if (!announce && !Sync.has(this, Reminder.PERMISSION) && !Sync.prefs(this).getBoolean("askedNotify", false)) {
-                Sync.prefs(this).edit().putBoolean("askedNotify", true).apply();
-                requestPermissions(new String[]{Reminder.PERMISSION}, 3);
-            }
-        } else if (!asking) {
-            asking = true;
-            new AlertDialog.Builder(this)
-                    .setTitle("가민 기록 연결하기")
-                    .setMessage("다음 화면에서 운동과 거리를 허용해 주세요.\n\n가민에 기록된 달리기, 트레드밀, 하이킹의 날짜, 시간, 거리만 "
-                            + "크루 앱으로 보냅니다. 위치나 심박, 그 밖의 정보는 보내지 않습니다.")
-                    .setPositiveButton("연결하기", (d, w) -> requestPermissions(Sync.READ, 1))
-                    .setNegativeButton("나중에", null)
-                    .show();
+        SyncJob.schedule(this);
+        // 기록은 가민에서 바로 받는다. 전에 헬스 커넥트를 허용한 휴대폰만 비상용으로 계속 보낸다.
+        if (changed && Sync.canRead(this)) sync();
+        else if (changed) toWeb("namrunRefresh", "");
+        if (!Sync.has(this, Reminder.PERMISSION) && !Sync.prefs(this).getBoolean("askedNotify", false)) {
+            Sync.prefs(this).edit().putBoolean("askedNotify", true).apply();
+            requestPermissions(new String[]{Reminder.PERMISSION}, 3);
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
-        if (code == 1) {
-            if (!Sync.canRead(this)) {
-                tell("아직 연결되지 않았어요", "휴대폰 설정에서 '헬스 커넥트'를 검색하고, 앱 권한에서 "
-                        + "'男산 러닝클럽'의 운동과 거리를 켜주세요.");
-                return;
-            }
-            announce = true;
-            SyncJob.schedule(this);
-            // 앱을 열지 않아도 보내기 위한 추가 권한. 거절해도 앱을 열 때 보낸다.
-            if (Sync.has(this, Sync.BACKGROUND)) sync();
-            else requestPermissions(new String[]{Sync.BACKGROUND}, 2);
-        } else if (code == 2) {
-            sync();
-        } else if (code == 3) {
-            if (Sync.has(this, Reminder.PERMISSION)) news();
-            else tell("알림이 꺼져 있어요", "새 정모 소식을 받으려면 휴대폰 설정에서 '男산 러닝클럽'의 알림을 켜주세요.");
-        }
+        if (code != 3) return;
+        if (Sync.has(this, Reminder.PERMISSION)) news();
+        else tell("알림이 꺼져 있어요", "새 정모 소식을 받으려면 휴대폰 설정에서 '男산 러닝클럽'의 알림을 켜주세요.");
     }
 
     private void news() {
@@ -325,26 +299,12 @@ public class MainActivity extends Activity {
     }
 
     private void sync() {
-        boolean show = announce;
         new Thread(() -> {
             try {
-                int count = Sync.run(getApplicationContext());
-                runOnUiThread(() -> {
-                    if (isDestroyed()) return;
-                    web.evaluateJavascript("window.namrunRefresh && window.namrunRefresh()", null);
-                    if (show && announce) {
-                        announce = false;
-                        tell("가민과 연결됐어요", "최근 한 달 동안의 달리기와 하이킹 " + count + "개를 확인했어요.\n"
-                                + "1월 4일에 시작한 운동부터 순위에 들어가요.\n\n자동으로 보내기: "
-                                + (Sync.has(this, Sync.BACKGROUND) ? "켜짐" : "꺼짐 (앱을 열 때 보내요)"));
-                    }
-                });
+                Sync.run(getApplicationContext());
+                toWeb("namrunRefresh", "");
             } catch (Exception e) {
-                runOnUiThread(() -> {
-                    if (isDestroyed() || !show || !announce) return;
-                    announce = false;
-                    tell("기록을 보내지 못했어요", "이 화면을 캡처해 주세요.\n\n" + e);
-                });
+                // 다음에 다시 보낸다.
             }
         }).start();
     }

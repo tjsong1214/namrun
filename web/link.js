@@ -4,8 +4,7 @@ const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24
 
 export function makeLink({ s, api, render, esc, say, chevron, logo, scene, nav, off }) {
   const st = { ready: false, connected: false, open: false, agreed: false, busy: false, msg: '', cut: false };
-  // 안드로이드 앱은 이미 기록을 보내므로 관리자가 시험할 때만 보인다.
-  const show = () => !off && st.ready && s.week && (!window.NamrunApp || s.week.me.admin);
+  const show = () => !off && st.ready && s.week;
   const item = (h, p) => `<li><b>${h}</b><span>${p}</span></li>`;
   return {
     opened: () => st.open,

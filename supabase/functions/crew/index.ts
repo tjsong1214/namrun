@@ -6,6 +6,8 @@ const key = (keys && JSON.parse(keys)["default"]) || Deno.env.get("SUPABASE_SERV
 const db = createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false } });
 const ORIGINS = ["https://tjsong1214.github.io", "http://localhost:8000"];
 const DAY = 86400000, KST = 9 * 3600000;
+// 정모는 추억으로 남기려고 시작일 전 것도 적을 수 있다. 시작일 전 정모는 보상과 누적에 들어가지 않는다.
+const MEETS_FROM = "2026-11-30";
 
 class Fail extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -109,7 +111,7 @@ async function meets(_: Body, user: User) {
   const urls = new Map<string, string>();
   if (paths.length) for (const u of ok(await db.storage.from("meets").createSignedUrls(paths, 3600))) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
   return {
-    ...cal, me: { id: user.id }, members: members.map((m) => ({ id: m.id, name: m.name })),
+    ...cal, first: MEETS_FROM, start: cal.first, me: { id: user.id }, members: members.map((m) => ({ id: m.id, name: m.name })),
     list: list.map((m) => ({
       id: m.id, met_on: m.met_on, place: m.place, distance_m: m.distance_m, note: m.note, reward: m.reward, created_by: m.created_by, updated_by: m.updated_by,
       who: m.meet_attendance.map((a) => a.member_id), photos: Object.fromEntries(m.meet_photos.filter((p) => urls.has(p.path)).map((p) => [p.slot, urls.get(p.path)])),
@@ -128,7 +130,7 @@ async function ran(b: Body) {
 async function meet_save(b: Body, user: User) {
   const cal = await calendar(), on = date(b.met_on);
   if (on > cal.today) throw new Fail(400, "future");
-  if (on < cal.first) throw new Fail(400, "input");
+  if (on < MEETS_FROM) throw new Fail(400, "input");
   const id = b.id == null ? null : text(b.id, 36);
   const place = text(b.place, 40), note = text(b.note, 100), distance = whole(b.distance_m, 1, 300000);
   if (!place || !Array.isArray(b.who) || !b.who.length || b.who.length > 9) throw new Fail(400, "input");

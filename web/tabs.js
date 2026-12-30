@@ -143,6 +143,7 @@ ${person(attend, `참석 ${m.who.length}명`, names(m.who), 'in')}${out.length ?
     if (add(f.week, f.day) > st.meet.today) return '아직 오지 않은 날이에요';
     if (!f.place.trim() || meters(f) <= 0) return '장소와 거리를 적어주세요';
     if (!f.who?.length) return '참석한 멤버를 골라주세요';
+    if (add(f.week, f.day) < st.meet.start) return `${f.who.length}명 참석으로 ${f.old ? '수정' : '저장'} (보상 없음)`;
     return `${f.who.length}명 참석, ${reward(f) ? `한 명당 ${won(reward(f))}` : '보상 없음'}으로 ${f.old ? '수정' : '저장'}`;
   };
   const label = () => { const b = $('[data-savemeet]'); if (b) b.textContent = saveLabel(); };

@@ -70,7 +70,7 @@ public class Reminder extends BroadcastReceiver {
         manager.createNotificationChannel(new NotificationChannel(channel, "meets".equals(channel) ? "새 정모 알림" : "주간 결과 알림", NotificationManager.IMPORTANCE_HIGH));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         open.putExtra(key, value);
-        manager.notify(id, new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_cap).setColor(0xFFFF7A45)
+        manager.notify(id, new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_shoe).setColor(0xFFFF7A45)
                 .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
     }

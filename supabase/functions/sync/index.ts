@@ -31,6 +31,14 @@ Deno.serve(async (req) => {
     const now = Date.now(), from = Date.parse(body?.from);
     if (!Array.isArray(body?.runs) || body.runs.length > 200 || !(from > now - 40 * DAY && from < now)) return reply(400, { error: "input" });
 
+    // 가민과 직접 연결한 사람은 가민이 보낸 기록만 쓴다. 두 번 세거나 서로 지우지 않게 한다.
+    const linked = await db.from("garmin_links").select("member_id").eq("member_id", member).maybeSingle();
+    if (linked.error) throw linked.error;
+    if (linked.data) {
+      await db.from("devices").update({ last_seen_at: new Date(now).toISOString() }).eq("id", device.data.id);
+      return reply(200, { saved: 0 });
+    }
+
     const locked = await db.from("settlements").select("week_start").eq("status", "confirmed");
     if (locked.error) throw locked.error;
     const closed = new Set(locked.data.map((x) => x.week_start));

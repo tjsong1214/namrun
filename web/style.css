@@ -171,3 +171,11 @@ button.le { width: 100%; padding: 6px 0; border-width: 0 0 1px; background: none
 .rt.th { align-items: end; white-space: nowrap; } .rt.th .none { font-size: 11px; }
 .upd { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 9px 10px 9px 16px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font-size: 17px; line-height: 22px; text-align: left; text-decoration: none; }
 .upd small { display: block; font-size: 13px; line-height: 18px; color: #CFE5DA; } .upd b { flex: none; padding: 9px 14px; border-radius: 11px; background: var(--orange); color: var(--ink); font-size: 16px; font-weight: 400; }
+.src { margin: 0 0 6px; font-size: 13px; line-height: 18px; color: var(--soft); }
+.terms { list-style: none; margin: 8px 0 0; padding: 0; } .terms li { padding: 12px 0; border-top: 1px solid #E3EDE8; } .terms li:first-child { border-top: 0; }
+.terms b { display: block; font-weight: 400; font-size: 18px; line-height: 25px; } .terms span { display: block; margin-top: 2px; font-size: 15px; line-height: 23px; color: var(--soft); }
+.plink { display: inline-block; padding: 11px 0; font-size: 15px; color: var(--rust); }
+.agree { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 6px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font-size: 17px; text-align: left; }
+.agree i { flex: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; } .agree[aria-checked="true"] i { background: var(--orange); }
+.lk { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; font-size: 15px; color: var(--soft); } .lk button { min-height: 44px; padding: 0 0 0 12px; border: 0; background: none; color: var(--rust); font-size: 15px; }
+.after { margin-top: 12px; }

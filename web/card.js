@@ -10,14 +10,14 @@ function picture(svg, w, h) {
   return img.decode().then(() => img);
 }
 async function base(title, sub, texts) {
-  await Promise.all([document.fonts.load('18px Jua', texts + title + sub), document.fonts.load('italic 800 18px Rubik', 'RUNNING CLUB')]);
+  await Promise.all([document.fonts.load('18px Jua', texts + title + sub + '기록 출처: Garmin'), document.fonts.load('italic 800 18px Rubik', 'RUNNING CLUB')]);
   const c = document.createElement('canvas'); c.width = W * K; c.height = H * K;
   const g = c.getContext('2d'); g.scale(K, K); g.textBaseline = 'middle';
   const [scene, mark, hat, shoe] = await Promise.all([picture(cardScene, 480, 230), picture(logo, 2005 * 44 / 530, 44), picture(cap, 25, 16), picture(shoeIcon, 34, 21)]);
   g.fillStyle = '#CBE6F4'; g.fillRect(0, 0, W, H); g.drawImage(scene, 0, 0, 480, 230); g.drawImage(mark, 28, 22, 2005 * 44 / 530, 44);
   const u = 44 / 530; g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `italic 800 ${176 * u}px Rubik, sans-serif`; g.fillText('RUNNING', 28 + 1135 * u, 22 + 274 * u); g.fillText('CLUB', 28 + 1115 * u, 22 + 482 * u); g.textBaseline = 'middle';
   const T = (s, x, y, size, align = 'left', color = INK) => { g.font = `${size}px Jua, 'Noto Sans KR', sans-serif`; g.textAlign = align; g.fillStyle = color; g.fillText(s, x, y); return g.measureText(s).width; };
-  T(title, 28, 104, 38); T(sub, 28, 139, 16);
+  T(title, 28, 104, 38); T(sub, 28, 137, 16); T('기록 출처: Garmin', 28, 160, 14);
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 184, W, H, 28); g.fill();
   const line = (y, color, h) => { g.fillStyle = color; g.fillRect(28, y, 424, h); };
   const dist = (m, right, y) => { const w = T(' km', right, y + 2, 13, 'right'); T(km(m), right - w, y, 18, 'right'); };

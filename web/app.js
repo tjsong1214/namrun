@@ -1,5 +1,6 @@
 import { logo, scene, loginScene, head, running, cap } from './art.js';
 import { makeTabs } from './tabs.js';
+import { makeLink } from './link.js';
 import { GOAL, add, board, km, weekLabel, weekRange, weekStatus, won } from './calc.js';
 
 const API = 'https://tvipnuqykhlqhzkijhfo.supabase.co/functions/v1/';
@@ -87,8 +88,8 @@ function weekView() {
   if (!w) return `${scene}<header class="head">${logo}<h1>이번 주</h1></header><main class="sheet soon"><p>${esc(s.error || '기록을 불러오고 있어요')}</p>${s.error ? '<button class="big" data-retry>다시 불러오기</button>' : ''}</main>${nav()}`;
   const b = board(w.rows), flip = b.goal > 0.88;
   return `${scene}<header class="head">${logo}${weekNav('week', w, '지난주 보기', '다음 주 보기')}<p>${weekRange(w.start)}${weekStatus(w) ? `\n${weekStatus(w)}` : ''}</p></header>
-<main class="sheet"><p class="pull" role="status">${s.pull}</p>${updateBar()}${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
-<div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}</main>${nav()}`;
+<main class="sheet"><p class="pull" role="status">${s.pull}</p>${updateBar()}${link.bar()}<p class="src">기록 출처: Garmin</p>${w.rows.some((r) => r.sample) ? '<p class="sample">예시 기록이에요. 가민 기록이 들어오면 바뀌어요</p>' : ''}<div class="sum"><span>9명이 함께 ${(b.sum / 1000).toFixed(1)}km</span><span class="rust">${b.done}명 미션 달성</span></div>${w.start < w.current ? `<button class="rp slim" data-report="${w.start}">${weekLabel(w.start)} 결산 보기</button>` : ''}
+<div class="board" style="--goal:${b.goal.toFixed(5)}"><div class="pole"></div><div class="flag${flip ? ' left' : ''}"><svg aria-hidden="true" width="56" height="23" viewBox="0 0 56 23"><path d="M1 3Q1 0 4 0H53Q57 0 54.500 3L49 11.500L54.500 20Q57 23 53 23H1Z" fill="#FF7A45"/></svg>30km</div><ol>${b.list.map((r) => row(r, w)).join('')}</ol></div>${w.start < w.current ? '' : `<button class="gray wide2" data-report="${w.start}">지금까지의 정산 보기</button>`}${link.foot()}</main>${nav()}`;
 }
 
 function loginView() {
@@ -101,14 +102,14 @@ function loginView() {
 }
 
 function render() {
-  const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab, here = s.tab + (tabs.reporting() ? ' report' : '');
-  app.innerHTML = !s.token || s.done ? loginView() : tabs.reporting() ? tabs.reportView() : s.tab === 'week' ? weekView() : tabs.has(s.tab) ? tabs.view(s.tab) : soon(SOON[s.tab]);
+  const old = app.querySelector('.sheet'), y = old ? old.scrollTop : 0, tab = app.dataset.tab, here = s.tab + (link.opened() ? ' link' : tabs.reporting() ? ' report' : '');
+  app.innerHTML = !s.token || s.done ? loginView() : link.opened() ? link.view() : tabs.reporting() ? tabs.reportView() : s.tab === 'week' ? weekView() : tabs.has(s.tab) ? tabs.view(s.tab) : soon(SOON[s.tab]);
   app.dataset.tab = here;
   const now = app.querySelector('.sheet');
   if (now && tab === here) now.scrollTop = y;
 }
 
-const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', early: '일요일 밤 11시부터 확정할 수 있어요', changed: '이미 바뀐 결산이에요. 다시 열어주세요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
+const SAY = { offline: '인터넷 연결을 확인해 주세요', invite: '초대 링크가 바뀌었어요. 새 링크를 받아주세요', pin: '비밀번호가 달라요. 다시 눌러주세요', wait: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해주세요', taken: '이미 다른 휴대폰에 등록된 이름이에요. 관리자에게 말해주세요', pin_not_set: '아직 비밀번호가 준비되지 않았어요', same: '지금 잔액과 같아요', admin: '관리자만 할 수 있어요', future: '아직 오지 않은 날이에요', exists: '방금 다른 멤버가 이날을 기록했어요. 목록에서 열어 수정해 주세요', photo: '이 사진은 열 수 없어요. 다른 사진을 골라주세요', early: '일요일 밤 11시부터 확정할 수 있어요', changed: '이미 바뀐 결산이에요. 다시 열어주세요', not_ready: '아직 가민 연결을 준비하고 있어요', update: '이 기능은 앱을 새 버전으로 바꾼 뒤에 쓸 수 있어요' };
 const say = (e) => SAY[e.message] || '잠시 문제가 생겼어요. 다시 해주세요';
 
 async function loadNames() {
@@ -126,9 +127,10 @@ async function login() {
   s.pin = ''; s.busy = false; render();
 }
 const tabs = makeTabs({ s, api, render, esc, say, nav, chevron, weekNav, hospital, $: (q) => app.querySelector(q) });
+const link = makeLink({ s, api, render, esc, say, chevron, logo, scene, nav, off: !!demo || preview });
 const logout = () => { if (!demo) window.NamrunApp?.setReminder?.(false); store.set('token', null); s.token = null; s.week = null; tellApp(); return loadNames(); };
 const loadTab = (t) => (t === 'week' ? loadWeek() : tabs.has(t) ? tabs.load(t).catch(logout) : undefined);
-const goTab = (id) => { s.tab = id; tabs.reset(); render(); loadTab(id); };
+const goTab = (id) => { link.close(); s.tab = id; tabs.reset(); render(); loadTab(id); };
 let turn = 0;
 async function loadWeek(start) {
   const mine = ++turn;
@@ -150,6 +152,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.tab) goTab(d.tab);
+  else if (d.link) link.click(d.link);
   else if ('update' in d) window.NamrunApp.update();
   else if (d.open) { const id = Number(d.open); s.open = s.open === id ? null : id; render(); app.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true }); }
   else if (d.week) { s.open = null; loadWeek(add(s.week.start, Number(d.week))); }
@@ -159,7 +162,7 @@ app.addEventListener('click', (e) => {
     if (s.busy) return;
     s.pin = d.key === '지움' ? s.pin.slice(0, -1) : (s.pin + d.key).slice(0, 6); s.msg = '';
     if (s.pin.length === 6) login(); else render();
-  } else if ('start' in d) { s.done = false; render(); loadWeek(); }
+  } else if ('start' in d) { s.done = false; render(); loadWeek().then(() => link.load()); }
   else if ('retry' in d) loadWeek(); else if ('names' in d) loadNames();
   else if ('join' in d) {
     const code = app.querySelector('#invite').value.trim().match(/#i=([\w-]{8,64})$/);
@@ -171,6 +174,9 @@ app.addEventListener('input', (e) => tabs.input(e.target));
 app.addEventListener('change', (e) => { if (e.target.dataset.file) tabs.file(e.target); });
 const refresh = () => (s.token && !s.done && s.tab === 'week' && !tabs.inside() && !document.hidden ? loadWeek(s.week && s.week.start !== s.week.current ? s.week.start : undefined) : undefined);
 document.addEventListener('visibilitychange', refresh);
+// 가민에서 허용하고 돌아왔을 때 바로 알아본다.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) link.load(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) link.load(); });
 setInterval(refresh, 60000);
 setInterval(() => { if (!document.hidden && !synced) syncGarmin(); }, 120000); // 켜 두기만 해도 새 달리기가 들어오게
 
@@ -272,10 +278,10 @@ window.namrunReport = (week) => {
 /** 새 정모 알림을 눌렀을 때 그 정모 기록을 연다. 정모를 쓰거나 고치는 중이면 그대로 둔다. */
 window.namrunMeet = (id) => {
   if (!s.token || s.done || tabs.writing()) return;
-  s.tab = 'meet'; tabs.reset(); render(); tabs.openMeet(id).catch(logout);
+  link.close(); s.tab = 'meet'; tabs.reset(); render(); tabs.openMeet(id).catch(logout);
 };
 
 window.namrunRefresh = () => { if (synced) synced(); refresh(); };
 
 render();
-if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else { loadWeek(); if (fromAlarm) window.namrunReport(fromAlarm); if (fromNews) window.namrunMeet(fromNews); } checkVersion(); } else loadNames();
+if (s.token) { tellApp(); if (demo) loadTab(s.tab).then(() => { if (demo === 'week') { s.open = s.week.me.id || null; render(); } if (demo === 'report') tabs.click({ report: 'last' }); }); else { loadWeek().then(() => link.load()); if (fromAlarm) window.namrunReport(fromAlarm); if (fromNews) window.namrunMeet(fromNews); } checkVersion(); } else loadNames();

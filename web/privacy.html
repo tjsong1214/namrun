@@ -27,7 +27,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 </ul>
 <p>We do not collect location or GPS routes, heart rate, sleep, or any other health data.</p>
 <h2>How we get activity data</h2>
-<p>Only after the member allows it. On Android, the app reads activities that Garmin Connect has written to Health Connect. If the crew is approved for the Garmin Connect Developer Program, members will also be able to connect their Garmin account directly.</p>
+<p>Only after the member allows it. On Android, the app reads activities that Garmin Connect has written to Health Connect. A member can also choose to connect a Garmin account. In that case the member signs in on Garmin's own page, and Garmin sends new activities to our server. We never see or ask for the Garmin password. From what Garmin sends, we keep only the items listed above and a Garmin user ID that tells us whose activity it is.</p>
 <h2>How we use it</h2>
 <p>To show weekly and yearly distances, check the weekly 30 km goal, and calculate small rewards paid from the crew's shared fund. We do not sell data, show advertising, or use the data to train AI models.</p>
 <h2>Who can see it</h2>
@@ -37,12 +37,14 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li>Supabase: database, file storage and server functions, hosted in Seoul, Korea</li>
 <li>GitHub: hosts the app's screens and the Android app file. It does not store member data.</li>
 <li>Google Fonts: supplies the lettering on the app's screens</li>
-<li>Anthropic (Claude): the crew's administrator uses it to build, maintain and check the app. It may process member records when the administrator asks it to check them.</li>
+<li>Anthropic (Claude): the administrator uses it to build and maintain the app. See the next section.</li>
 </ul>
+<h2>Artificial intelligence</h2>
+<p><b>Activity data that Garmin sends to our server is not processed by AI.</b> Distances and rewards are calculated by ordinary code. The administrator uses an AI assistant, Claude, to write and maintain the app. It may be asked to check records that came through Health Connect, group run records or the shared fund. We do not use any member data to train AI models.</p>
 <h2>Keeping and deleting data</h2>
-<p>We keep data while a member is in the crew. A member can stop sharing at any time in Garmin Connect, Health Connect or Apple Health, and can ask the administrator to delete their activity data. We delete it within 30 days.</p>
-<h2>Contact</h2>
-<p>Members can contact the administrator in the crew's group chat. Anyone else can use the <a href="https://github.com/tjsong1214/namrun/issues">project's contact page</a>. That page is public, so please do not post personal information there.</p>
+<p>We keep data while a member is in the crew. A member can stop sharing at any time in Garmin Connect or Health Connect, and can ask the administrator to delete their activity data. We delete it within 30 days.</p>
+<h2>Contact and reporting misuse</h2>
+<p>Members can contact the administrator in the crew's group chat, also to report misuse of the app. Anyone else can use the <a href="https://github.com/tjsong1214/namrun/issues">project's contact page</a>. That page is public, so please do not post personal information there.</p>
 </section>
 <hr>
 <section id="ko">
@@ -58,7 +60,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 </ul>
 <p>위치와 이동 경로, 심박, 수면, 그 밖의 건강 정보는 모으지 않습니다.</p>
 <h2>기록을 받는 방법</h2>
-<p>멤버가 허용한 뒤에만 받습니다. 안드로이드에서는 가민 커넥트가 헬스 커넥트에 넣은 기록을 읽습니다. 가민 개발자 프로그램 승인을 받으면 가민 계정을 직접 연결할 수도 있습니다.</p>
+<p>멤버가 허용한 뒤에만 받습니다. 안드로이드에서는 가민 커넥트가 헬스 커넥트에 넣은 기록을 읽습니다. 원하면 가민 계정을 직접 연결할 수도 있습니다. 이때는 가민의 화면에서 로그인하고, 가민이 새 기록을 우리 서버로 보내줍니다. 가민 비밀번호는 보거나 묻지 않습니다. 가민이 보낸 내용 중 위에 적은 항목과, 누구의 기록인지 알려주는 가민 사용자 번호만 보관합니다.</p>
 <h2>쓰는 곳</h2>
 <p>주간과 연간 거리를 보여주고, 주 30km 달성 여부와 크루 회비로 주는 보상을 계산하는 데 씁니다. 정보를 팔거나 광고에 쓰거나 인공지능 학습에 쓰지 않습니다.</p>
 <h2>볼 수 있는 사람</h2>
@@ -68,12 +70,14 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li>Supabase: 기록과 사진 저장, 서버(서울)</li>
 <li>GitHub: 앱 화면과 안드로이드 앱 파일 제공. 멤버 정보는 저장하지 않습니다.</li>
 <li>Google Fonts: 앱 화면의 글씨체 제공</li>
-<li>Anthropic(Claude): 관리자가 앱을 만들고 관리하고 점검할 때 씁니다. 관리자가 확인을 요청하면 멤버 기록을 처리할 수 있습니다.</li>
+<li>Anthropic(Claude): 관리자가 앱을 만들고 관리할 때 씁니다. 자세한 내용은 바로 아래에 있습니다.</li>
 </ul>
+<h2>인공지능</h2>
+<p><b>가민이 우리 서버로 보낸 운동 기록은 인공지능으로 처리하지 않습니다.</b> 거리와 보상은 일반 프로그램이 계산합니다. 관리자는 앱을 만들고 관리할 때 인공지능 도우미 Claude를 씁니다. 헬스 커넥트로 들어온 기록, 정모 기록, 회비를 확인해 달라고 할 수 있습니다. 멤버 정보는 인공지능 학습에 쓰지 않습니다.</p>
 <h2>보관과 삭제</h2>
-<p>크루에 있는 동안 보관합니다. 가민 커넥트, 헬스 커넥트, 애플 건강에서 언제든 공유를 끌 수 있고, 관리자에게 운동 기록 삭제를 요청할 수 있습니다. 요청하면 30일 안에 지웁니다.</p>
-<h2>문의</h2>
-<p>멤버는 단톡방에서 관리자에게, 그 밖의 분은 <a href="https://github.com/tjsong1214/namrun/issues">문의 페이지</a>로 연락해 주세요. 공개된 페이지이니 개인정보는 적지 말아 주세요.</p>
+<p>크루에 있는 동안 보관합니다. 가민 커넥트나 헬스 커넥트에서 언제든 공유를 끌 수 있고, 관리자에게 운동 기록 삭제를 요청할 수 있습니다. 요청하면 30일 안에 지웁니다.</p>
+<h2>문의와 신고</h2>
+<p>앱을 잘못 쓰는 일을 알리거나 궁금한 것이 있으면 멤버는 단톡방에서 관리자에게, 그 밖의 분은 <a href="https://github.com/tjsong1214/namrun/issues">문의 페이지</a>로 연락해 주세요. 공개된 페이지이니 개인정보는 적지 말아 주세요.</p>
 </section>
 </main>
 </body>

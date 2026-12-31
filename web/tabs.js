@@ -12,10 +12,10 @@ const mondayOf = (d) => add(d, -dow(d));
 const KINDS = { dues: '추가 회비', interest: '이자 입금', cost: '기타 비용', adjust: '잔액 맞추기' };
 const digits = (v) => Number(String(v).replace(/[^0-9]/g, '')) || 0;
 
-export function makeTabs({ s, api, render, esc, say, nav, chevron, weekNav, hospital, $ }) {
-  const st = { report: null, year: null, total: null, fund: null, meet: null, error: '', sheet: null, view: 'list', id: null, form: null, photo: 0, busy: false, note: '' };
+export function makeTabs({ s, keep, LAST, api, render, esc, say, nav, chevron, weekNav, hospital, $ }) {
+  const st = { report: null, year: null, total: keep.get('total'), fund: keep.get('fund'), meet: keep.get('meet'), error: '', sheet: null, view: 'list', id: null, form: null, photo: 0, busy: false, note: '' };
   const call = (action, data) => api(action, data, 'crew');
-  const page = (title, sub, body, extra = '') => `${scene}<header class="head">${logo}${title.startsWith('<') ? title : `<h1 class="tab">${title}</h1>`}<p>${sub}</p></header><main class="sheet">${body}</main>${nav()}${extra}`;
+  const page = (title, sub, body, extra = '') => `${scene}<header class="head">${logo}${title.startsWith('<') ? title : `<h1 class="tab">${title}</h1>`}<p>${sub}</p></header><main class="sheet">${st.error && !st.report && st[s.tab] ? `<p class="sample">${LAST}</p>` : ''}${body}</main>${nav()}${extra}`;
   const waiting = () => `<p class="wait">${esc(st.error || '불러오고 있어요')}</p>${st.error ? '<button class="big" data-again>다시 불러오기</button>' : ''}`;
 
   // --- 누적
@@ -240,11 +240,15 @@ ${other ? `<div class="ob"><div>날짜</div><div class="five">${[0, 1, 2, 3, 4].
       const got = await call(ACT[tab], tab === 'total' && year ? { year } : undefined);
       if (tab === 'total' && year !== st.year) return; // 그사이 다른 해를 골랐다
       st[tab] = got;
+      // 사진 주소는 곧 만료되므로 빼고 기억한다.
+      if (tab === 'meet') keep.set(tab, { ...got, list: got.list.map((m) => ({ ...m, photos: {} })) });
+      else if (tab !== 'total' || got.year === got.now) keep.set(tab, got);
     } catch (e) { if (e.message === 'device') throw e; st.error = say(e); }
     if (s.tab === tab && !st.sheet && !st.form && !st.photo && !st.report) render();
   }
   return {
     has: (tab) => tab in ACT,
+    forget: () => { st.total = st.fund = st.meet = null; },
     /** 상세, 기록 중, 창이 열린 상태. 이때는 옆으로 밀어도 탭을 옮기지 않는다. */
     writing: () => !!st.form || !!st.sheet,
     reporting: () => !!st.report,

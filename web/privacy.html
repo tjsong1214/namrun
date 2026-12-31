@@ -39,6 +39,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li>Supabase: database, file storage and server functions, hosted in Seoul, Korea</li>
 <li>GitHub: hosts the app's screens and the Android app file. It does not store member data.</li>
 <li>Google Fonts: supplies the lettering on the app's screens</li>
+<li>Google Drive: stores backup copies that only the administrator can open</li>
 <li>Anthropic (Claude): the administrator uses it to build and maintain the app. See the next section.</li>
 </ul>
 <h2>Artificial intelligence</h2>
@@ -50,7 +51,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li><b>Withdraw consent:</b> disconnect the app in Garmin Connect, or ask the administrator. We then stop receiving new activities.</li>
 </ul>
 <h2>Keeping data</h2>
-<p>We keep data while a member is in the crew. A member can stop sharing at any time in Garmin Connect or Health Connect, and can ask the administrator to delete their activity data. We delete it within 30 days. To recover from mistakes, we make a daily copy on the same server and remove it after 30 days. A deletion request also covers these copies. The last screens a member viewed are kept on that member's phone so the app opens quickly, and are removed on sign-out.</p>
+<p>We keep data while a member is in the crew. A member can stop sharing at any time in Garmin Connect or Health Connect, and can ask the administrator to delete their activity data. We delete it within 30 days. To recover from mistakes, we make a daily copy on the same server and remove it after 30 days. A weekly copy is also saved to the administrator's private Google Drive and removed after 12 weeks. An ordinary script moves these copies, and we do not have an AI assistant open them. A deletion request also covers these copies. The last screens a member viewed are kept on that member's phone so the app opens quickly, and are removed on sign-out.</p>
 <h2>Contact and reporting misuse</h2>
 <p>Members can contact the administrator in the crew's group chat, also to report misuse of the app. Anyone else can use the <a href="https://github.com/tjsong1214/namrun/issues">project's contact page</a>. That page is public, so please do not post personal information there.</p>
 </section>
@@ -80,6 +81,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li>Supabase: 기록과 사진 저장, 서버(서울)</li>
 <li>GitHub: 앱 화면과 안드로이드 앱 파일 제공. 멤버 정보는 저장하지 않습니다.</li>
 <li>Google Fonts: 앱 화면의 글씨체 제공</li>
+<li>Google Drive: 관리자만 볼 수 있는 백업 보관</li>
 <li>Anthropic(Claude): 관리자가 앱을 만들고 관리할 때 씁니다. 자세한 내용은 바로 아래에 있습니다.</li>
 </ul>
 <h2>인공지능</h2>
@@ -91,7 +93,7 @@ h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; } h2 { font-size: 18px
 <li><b>동의 거두기:</b> 가민 커넥트에서 앱 연결을 끊거나 관리자에게 알려주세요. 그 뒤로는 새 기록을 받지 않습니다.</li>
 </ul>
 <h2>보관</h2>
-<p>크루에 있는 동안 보관합니다. 가민 커넥트나 헬스 커넥트에서 언제든 공유를 끌 수 있고, 관리자에게 운동 기록 삭제를 요청할 수 있습니다. 요청하면 30일 안에 지웁니다. 실수로 지워질 때를 대비해 같은 서버에 매일 사본을 만들고 30일 뒤에 지웁니다. 삭제를 요청하면 사본에서도 함께 지웁니다. 마지막으로 본 화면은 빨리 열리도록 멤버의 휴대폰에도 저장되고, 로그아웃되면 지워집니다.</p>
+<p>크루에 있는 동안 보관합니다. 가민 커넥트나 헬스 커넥트에서 언제든 공유를 끌 수 있고, 관리자에게 운동 기록 삭제를 요청할 수 있습니다. 요청하면 30일 안에 지웁니다. 실수로 지워질 때를 대비해 같은 서버에 매일 사본을 만들고 30일 뒤에 지웁니다. 관리자의 비공개 구글 드라이브에도 매주 사본을 저장하고 12주 뒤에 지웁니다. 이 사본은 자동 프로그램이 옮기며, 인공지능 도우미에게 열어보게 하지 않습니다. 삭제를 요청하면 사본에서도 함께 지웁니다. 마지막으로 본 화면은 빨리 열리도록 멤버의 휴대폰에도 저장되고, 로그아웃되면 지워집니다.</p>
 <h2>문의와 신고</h2>
 <p>앱을 잘못 쓰는 일을 알리거나 궁금한 것이 있으면 멤버는 단톡방에서 관리자에게, 그 밖의 분은 <a href="https://github.com/tjsong1214/namrun/issues">문의 페이지</a>로 연락해 주세요. 공개된 페이지이니 개인정보는 적지 말아 주세요.</p>
 </section>
